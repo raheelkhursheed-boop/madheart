@@ -4,6 +4,7 @@
 const FORMS = {
   artists: ["name", "email", "city", "portfolio", "practice", "consent"],
   collectors: ["email", "country", "interest", "consent"],
+  residency: ["name", "email", "role", "consent"],
 };
 
 export async function onRequestPost({ request, env }) {
@@ -17,7 +18,7 @@ export async function onRequestPost({ request, env }) {
   const form = (data.get("form-name") || "").toString();
   const fields = FORMS[form];
   const email = (data.get("email") || "").toString().trim().slice(0, 254);
-  if (!fields || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return back("/#" + (form === "artists" ? "artists" : "collectors"));
+  if (!fields || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return back(form === "residency" ? "/residency.html#notify" : "/#" + (form === "artists" ? "artists" : "collectors"));
 
   const entry = { form, submitted_at: new Date().toISOString() };
   for (const f of fields) entry[f] = (data.get(f) || "").toString().slice(0, f === "practice" ? 1500 : 300);

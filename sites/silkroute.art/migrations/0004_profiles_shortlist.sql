@@ -18,3 +18,6 @@ CREATE TABLE IF NOT EXISTS shortlist (
   PRIMARY KEY (member_id, work_id)
 );
 CREATE INDEX IF NOT EXISTS shortlist_work ON shortlist(work_id);
+
+-- The gallery's default order (curated, then newest) reads straight off this index.
+CREATE INDEX IF NOT EXISTS works_gallery ON works(status, sort, published_at);

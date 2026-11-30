@@ -60,7 +60,10 @@
         } else {
           wait(true, "Checking…");
           const d = await post("/api/auth/verify", { email, code: codeIn.value });
-          location.href = form.dataset.next || d.next || "/account";
+          // ?next= brings people back to the page that asked them to sign in (same site only).
+          const back = new URLSearchParams(location.search).get("next") || "";
+          const safe = back.startsWith("/") && !back.startsWith("//") && !back.startsWith("/\\") ? back : "";
+          location.href = safe || form.dataset.next || d.next || "/account";
         }
       } catch (x) { say(x.message); wait(false); }
     });

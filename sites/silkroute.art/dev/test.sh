@@ -29,3 +29,11 @@ for _ in $(seq 1 60); do
 done
 
 BASE="http://localhost:$PORT" LOG="$LOG" STATE="$STATE" node "$SITE/dev/e2e.mjs"
+
+# The shop pages in a real browser, when Playwright is installed.
+if node -e "require('playwright')" >/dev/null 2>&1; then
+  echo; echo "Browser checks"
+  BASE="http://localhost:$PORT" LOG="$LOG" node "$SITE/dev/pages.mjs"
+else
+  echo; echo "Browser checks skipped: Playwright isn't installed (npm i -g playwright)."
+fi

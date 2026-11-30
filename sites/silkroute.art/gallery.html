@@ -13,14 +13,6 @@
 <meta name="robots" content="noindex, nofollow">
 <style>
 .page.wide{max-width:1400px}
-.works{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:clamp(28px,3vw,44px);margin-top:clamp(36px,5vw,56px)}
-.w img,.w .ph{width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--paper-2);display:block}
-.w h3{font-size:24px;margin:14px 0 2px}
-.w h3 i{font-style:italic}
-.w p{font-size:14.5px;color:var(--ink-2)}
-.w .price{margin-top:6px;font-family:var(--serif);font-size:19px;color:var(--ink)}
-.w .price.gone{color:var(--ink-3);font-style:italic}
-.quiet{margin-top:48px;font-family:var(--serif);font-style:italic;font-size:22px;color:var(--ink-2)}
 </style>
 </head>
 <body>
@@ -30,32 +22,93 @@
 </div></header>
 
 <main class="page wide">
-  <p class="kicker">Private gallery · custodians only</p>
+  <p class="kicker" id="kick">Private gallery · custodians only</p>
   <h1>The <em>gallery</em></h1>
   <p class="lede">Contemporary art from Kashmir and the Silk Route, made by human hands.</p>
   <div class="notice" id="msg" hidden></div>
+
+  <section class="band" id="picks" hidden>
+    <p class="kicker">Selected by Raheel</p>
+    <h2>Chosen <em>for you</em></h2>
+    <div class="works" id="pick-works"></div>
+  </section>
+
+  <form class="filters" id="filters" hidden>
+    <label>Show<select name="available"><option value="">Every work</option><option value="1">Available now</option></select></label>
+    <label>Price<select name="price"><option value="">Any price</option><option value="0-1000">Under $1,000</option><option value="1000-5000">$1,000 to $5,000</option><option value="5000-20000">$5,000 to $20,000</option><option value="20000-">$20,000 and above</option></select></label>
+    <label>Order<select name="sort"><option value="curated">The curator&rsquo;s order</option><option value="newest">Newest first</option><option value="price_asc">Price, low to high</option><option value="price_desc">Price, high to low</option></select></label>
+    <label>Search<input name="q" type="search" placeholder="Title or artist" maxlength="80"></label>
+  </form>
   <div class="works" id="works"></div>
+  <div class="more"><button class="btn" id="more" hidden>Show more</button></div>
   <footer class="foot"><a href="/">silkroute.art</a><a href="/ai-policy.html">AI policy</a><a href="/first-purchase.html">First purchase</a><a href="/privacy.html">Privacy</a></footer>
 </main>
 
+<script src="/shop.js"></script>
 <script>
 (async () => {
-  const $ = (s) => document.querySelector(s);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const r = await fetch("/api/gallery", { credentials: "same-origin" });
-  if (r.status === 401) return location.replace("/signin");
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) { $("#msg").innerHTML = esc(d.error || "The gallery isn't available just now.") + ' <a href="/account">Back to your account</a>'; $("#msg").hidden = false; return; }
-  if (!d.works.length) { $("#works").outerHTML = '<p class="quiet">The first works are being hung. We&rsquo;ll write when they&rsquo;re ready.</p>'; return; }
-  const size = (w) => { const s = [w.height_cm, w.width_cm, w.depth_cm].filter((x) => x != null); return s.length ? s.join(" × ") + " cm" : ""; };
-  $("#works").innerHTML = d.works.map((w) => `
-    <article class="w">
-      ${w.cover ? `<img loading="lazy" src="${esc(w.cover)}" alt="${esc(w.title)} by ${esc(w.artist_name)}">` : '<div class="ph"></div>'}
-      <h3><i>${esc(w.title)}</i>${w.year ? ", " + esc(w.year) : ""}</h3>
-      <p>${esc(w.artist_name)}${w.artist_city ? " · " + esc(w.artist_city) : ""}</p>
-      <p>${[esc(w.medium), size(w)].filter(Boolean).join(" · ")}</p>
-      ${w.available ? `<p class="price">${w.price_usd ? "$" + Number(w.price_usd).toLocaleString("en-US") : "Price on request"}</p>` : '<p class="price gone">Found its custodian</p>'}
-    </article>`).join("");
+  const { api, card, say, wireSave } = SR;
+  const $ = (q) => document.querySelector(q);
+  const msg = (m) => say($("#msg"), m, "bad");
+  const PAGE = 24;
+  let saved = new Set(), offset = 0, total = 0, loading = false;
+
+  try {
+    const stage = await api("/api/stage", { signin: false });
+    if (stage.stage === "public") $("#kick").textContent = "The gallery";
+    if (!stage.gallery && !stage.signed_in) return location.replace("/signin?next=/gallery");
+    if (stage.signed_in) {
+      const [list, picks] = await Promise.all([api("/api/shortlist").catch(() => ({ works: [] })), api("/api/picks").catch(() => ({ works: [] }))]);
+      saved = new Set(list.works.map((w) => w.id));
+      if (picks.works.length) {
+        $("#pick-works").innerHTML = picks.works.map((w) => card(w, { saved: saved.has(w.id), reason: w.reason })).join("");
+        $("#picks").hidden = false;
+      }
+    }
+  } catch (x) { if (!x.quiet) msg(x.message); return; }
+
+  const query = () => {
+    const f = new FormData($("#filters"));
+    const p = new URLSearchParams({ limit: PAGE, offset, sort: f.get("sort") || "curated" });
+    if (f.get("available")) p.set("available", "1");
+    const [min, max] = (f.get("price") || "").split("-");
+    if (min) p.set("min", min);
+    if (max) p.set("max", max);
+    const q = (f.get("q") || "").trim();
+    if (q) p.set("q", q);
+    return p;
+  };
+
+  async function load(reset) {
+    if (loading) return;
+    loading = true;
+    if (reset) offset = 0;
+    try {
+      const d = await api("/api/works?" + query());
+      total = d.total;
+      const html = d.works.map((w) => card(w, { saved: saved.has(w.id) })).join("");
+      if (reset) $("#works").innerHTML = html || '<p class="quiet">No works match. Try fewer filters.</p>';
+      else $("#works").insertAdjacentHTML("beforeend", html);
+      offset += d.works.length;
+      $("#more").hidden = offset >= total;
+      $("#filters").hidden = false;
+      if (reset && total === 0 && !new FormData($("#filters")).get("q") && $("#filters").price.value === "" && $("#filters").available.value === "") {
+        $("#filters").hidden = true;
+        $("#works").innerHTML = '<p class="quiet">The first works are being hung. We&rsquo;ll write when they&rsquo;re ready.</p>';
+      }
+    } catch (x) {
+      if (!x.quiet) msg(x.status === 403 ? x.message + " " : x.message);
+    }
+    loading = false;
+  }
+
+  let t;
+  $("#filters").addEventListener("change", () => load(true));
+  $("#filters").addEventListener("input", (e) => { if (e.target.name === "q") { clearTimeout(t); t = setTimeout(() => load(true), 350); } });
+  $("#filters").addEventListener("submit", (e) => { e.preventDefault(); load(true); });
+  $("#more").addEventListener("click", () => load(false));
+  wireSave(document.querySelector("main"), saved, msg);
+  load(true);
 })();
 </script>
 </body>

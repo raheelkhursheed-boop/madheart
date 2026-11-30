@@ -2,6 +2,9 @@
 // `wrangler pages dev` on a throwaway local database and passes BASE and LOG.
 // Local emails are printed to the wrangler log instead of being sent, so codes are read from there.
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const BASE = process.env.BASE || "http://localhost:8799";
 const LOG = process.env.LOG;
@@ -29,6 +32,12 @@ function client() {
     const data = type.includes("json") ? await res.json() : await res.text();
     return { status: res.status, data };
   };
+}
+
+// Runs SQL on the local test database (used only to wind a hold's clock forward).
+function localSql(sql) {
+  execFileSync("npx", ["--yes", "wrangler@4", "d1", "execute", "silkroute-catalog", "--local",
+    "--persist-to", process.env.STATE, "--command", sql], { cwd: dirname(dirname(fileURLToPath(import.meta.url))), stdio: "pipe" });
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -200,6 +209,96 @@ async function main() {
   r = await anon("/api/works");
   check("preview: gallery still closed to signed-out visitors", r.status === 401, r);
   await admin("/admin/api/settings", { method: "POST", body: { launch_stage: "private" } });
+
+  console.log("Checkout");
+  const INDIA = { name: "Test Custodian", line1: "Boulevard Road", city: "Srinagar", country: "India" };
+  const ABROAD = { name: "Second Custodian", line1: "1 High St", city: "London", country: "United Kingdom" };
+  const second = client();
+  const email2 = `second-${run}@test.local`;
+  await signIn(second, email2, "join");
+  r = await admin("/admin/api/members");
+  const member2 = (r.data.members || []).find((m) => m.email === email2);
+  await admin(`/admin/api/members/${member2?.id}`, { method: "POST", body: { status: "approved", notify: false } });
+
+  r = await anon("/api/checkout", { method: "POST", body: { work_id: work?.id, address: INDIA } });
+  check("checkout needs an account", r.status === 401, r);
+  r = await custodian("/api/checkout", { method: "POST", body: { work_id: work?.id, address: { name: "x" } } });
+  check("checkout needs an address", r.status === 400, r);
+  r = await custodian("/api/checkout", { method: "POST", body: { work_id: work?.id, address: INDIA } });
+  const order1 = r.data.order;
+  check("checkout holds the work and opens a test order",
+    r.status === 201 && order1?.status === "pending_payment" && r.data.payment?.test === true, r);
+  check("India shipping is added", order1?.total_usd === 2040 && order1?.ship_region === "india", order1);
+  r = await custodian(`/api/works/${work?.id}`);
+  check("held work shows as unavailable", r.data.work?.available === false && r.data.work?.sold === false, r.data);
+  r = await second("/api/checkout", { method: "POST", body: { work_id: work?.id, address: ABROAD } });
+  check("second custodian can't take a held work", r.status === 409, r);
+  r = await second(`/api/orders/${order1?.id}`);
+  check("custodians can't see each other's orders", r.status === 404, r);
+  r = await custodian(`/api/orders/${order1?.id}/cancel`, { method: "POST" });
+  check("custodian lets go of the order", r.status === 200 && r.data.order.status === "cancelled", r);
+  r = await custodian(`/api/works/${work?.id}`);
+  check("work is back on sale", r.data.work?.available === true, r.data);
+
+  r = await second("/api/checkout", { method: "POST", body: { work_id: work?.id, address: ABROAD } });
+  const order2 = r.data.order;
+  check("international shipping is added", r.status === 201 && order2?.total_usd === 2120, r);
+  r = await second(`/api/orders/${order2?.id}/pay`, { method: "POST" });
+  check("test payment marks the order paid", r.status === 200 && r.data.order.status === "paid" && r.data.order.test === true, r);
+  r = await second(`/api/orders/${order2?.id}/pay`, { method: "POST" });
+  check("paying twice is refused", r.status === 409, r);
+  r = await custodian(`/api/works/${work?.id}`);
+  check("paid work shows as sold", r.data.work?.sold === true && r.data.work?.available === false, r.data);
+  r = await custodian("/api/checkout", { method: "POST", body: { work_id: work?.id, address: INDIA } });
+  check("sold work can't be checked out", r.status === 409, r);
+  r = await second("/api/orders");
+  check("custodian's order list", r.status === 200 && r.data.orders[0]?.number === order2?.number, r.data);
+
+  r = await admin(`/admin/api/orders/${order2?.id}`);
+  check("order keeps the 70% artist share and 2.5% residency share",
+    r.data.items?.[0]?.artist_payout_usd === 1400 && r.data.items?.[0]?.residency_usd === 50, r.data.items);
+  r = await admin(`/admin/api/orders/${order2?.id}`, { method: "POST", body: { action: "deliver" } });
+  check("can't deliver before shipping", r.status === 409, r);
+  r = await admin(`/admin/api/orders/${order2?.id}`, { method: "POST", body: { action: "ship", tracking: "DHL 123" } });
+  check("admin ships with tracking", r.status === 200 && r.data.order.status === "shipped" && r.data.order.tracking === "DHL 123", r.data);
+  r = await admin(`/admin/api/orders/${order2?.id}`, { method: "POST", body: { action: "deliver" } });
+  check("admin marks delivered", r.status === 200 && r.data.order.status === "delivered", r.data);
+  r = await admin("/admin/api/orders?status=delivered");
+  check("admin lists orders by status", r.data.orders?.some((o) => o.id === order2?.id), r.data);
+
+  console.log("Holds run out after 30 minutes");
+  const form2 = new FormData();
+  form2.set("name", "Test Artist"); form2.set("email", artistEmail); form2.set("bio", "Paints."); form2.set("consent", "yes");
+  form2.set("work_count", "1");
+  form2.set("works[0][title]", "Chinar in snow"); form2.set("works[0][price]", "900"); form2.set("works[0][human_made]", "yes");
+  form2.append("works[0][photos]", new Blob([PNG], { type: "image/png" }), "chinar.png");
+  await anon("/api/submit", { method: "POST", form: form2 });
+  r = await admin("/admin/api/works");
+  const work2 = (r.data.works || []).find((w) => w.title === "Chinar in snow");
+  await admin(`/admin/api/works/${work2?.id}`, { method: "POST", body: { action: "approve", price_usd: 1000, ship_india_usd: 0, ship_intl_usd: 80 } });
+  await admin(`/admin/api/works/${work2?.id}`, { method: "POST", body: { action: "publish" } });
+  r = await custodian("/api/checkout", { method: "POST", body: { work_id: work2?.id, address: INDIA } });
+  const order3 = r.data.order;
+  check("free shipping (0) is allowed", r.status === 201 && order3?.total_usd === 1000, r);
+  localSql(`UPDATE holds SET expires_at = '2000-01-01T00:00:00.000Z' WHERE order_id = '${order3?.id}'`);
+  r = await custodian(`/api/works/${work2?.id}`);
+  check("expired hold puts the work back on sale", r.data.work?.available === true, r.data);
+  r = await custodian(`/api/orders/${order3?.id}/pay`, { method: "POST" });
+  check("expired order can't be paid", r.status === 409, r);
+  r = await custodian(`/api/orders/${order3?.id}`);
+  check("expired order says so", r.data.order?.status === "expired", r.data);
+
+  console.log("Bank transfer marked paid by admin");
+  r = await custodian("/api/checkout", { method: "POST", body: { work_id: work2?.id, address: INDIA } });
+  const order4 = r.data.order;
+  r = await admin(`/admin/api/orders/${order4?.id}`, { method: "POST", body: { action: "mark_paid", reference: "NEFT-42" } });
+  check("admin marks a bank transfer paid", r.status === 200 && r.data.order.status === "paid" && r.data.payments[0]?.provider === "manual", r.data);
+  r = await admin(`/admin/api/orders/${order4?.id}`, { method: "POST", body: { action: "refund", note: "Buyer changed plans" } });
+  check("refund takes the work off the gallery", r.status === 200 && r.data.order.status === "refunded", r.data);
+  r = await custodian(`/api/works/${work2?.id}`);
+  check("refunded work is no longer listed", r.status === 404, r);
+  r = await anon("/api/webhooks/stripe", { method: "POST", body: {} });
+  check("webhooks answer 404 until a provider is set up", r.status === 404, r);
 
   console.log("Wrong codes are limited");
   const guesser = client();

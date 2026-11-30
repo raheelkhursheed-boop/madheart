@@ -1,11 +1,13 @@
 // The gallery: GET /api/gallery. Approved custodians only, or everyone at the public launch stage.
 import { json, fail } from "../_lib/util.js";
 import { currentMember } from "../_lib/auth.js";
+import { releaseExpiredHolds } from "../_lib/checkout.js";
 import { launchStage, canSeeGallery } from "../_lib/stage.js";
 
 export async function onRequestGet({ request, env }) {
   const m = await currentMember(request, env);
   const stage = await launchStage(env);
+  await releaseExpiredHolds(env.DB);
   if (!canSeeGallery(stage, m)) {
     if (!m) return fail("Not signed in", 401);
     return fail("The gallery opens to you once your place is confirmed.", 403);

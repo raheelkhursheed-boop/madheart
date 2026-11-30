@@ -28,4 +28,4 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 
-BASE="http://localhost:$PORT" LOG="$LOG" node "$SITE/dev/e2e.mjs"
+BASE="http://localhost:$PORT" LOG="$LOG" STATE="$STATE" node "$SITE/dev/e2e.mjs"

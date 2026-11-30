@@ -2,6 +2,7 @@
 // Works always show; prices and availability only to visitors who may see the gallery.
 import { json, fail } from "../../_lib/util.js";
 import { currentMember } from "../../_lib/auth.js";
+import { releaseExpiredHolds } from "../../_lib/checkout.js";
 import { launchStage, canSeeArtists, canSeeGallery } from "../../_lib/stage.js";
 import { publicArtist, publicWork, WORK_COLUMNS, ON_GALLERY_SQL } from "../../_lib/catalogue.js";
 
@@ -9,6 +10,7 @@ export async function onRequestGet({ params, request, env }) {
   const slug = String(params.slug || "").toLowerCase();
   const m = await currentMember(request, env);
   const stage = await launchStage(env);
+  await releaseExpiredHolds(env.DB);
   if (!canSeeArtists(stage, m)) return fail(m ? "Artist pages open to you once your place is confirmed." : "Not signed in", m ? 403 : 401);
   const artist = await env.DB.prepare("SELECT * FROM artists WHERE slug = ? AND profile_status = 'published'").bind(slug).first();
   if (!artist) return fail("Not found", 404);

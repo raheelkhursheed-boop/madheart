@@ -37,6 +37,18 @@ export function readCookie(request, name = COOKIE) {
   return null;
 }
 
+// Clears out expired sessions and used-up codes a little at a time, so the tables stay small
+// without a scheduled job. Each call touches at most 200 rows.
+export async function tidyAuthTables(env) {
+  const t = now();
+  const dayAgo = new Date(Date.now() - 864e5).toISOString();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE expires_at < ? LIMIT 100)").bind(t),
+    // login_codes ids grow with time, so the oldest 100 are the only candidates worth checking.
+    env.DB.prepare("DELETE FROM login_codes WHERE id IN (SELECT id FROM login_codes ORDER BY id LIMIT 100) AND created_at < ?").bind(dayAgo),
+  ]);
+}
+
 export async function createSession(env, memberId) {
   const token = randomToken();
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5).toISOString();

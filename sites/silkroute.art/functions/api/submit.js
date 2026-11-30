@@ -1,7 +1,7 @@
 // Artist submissions: a profile plus one or more works with photos (multipart form).
 // New artists get a private status link (token). Returning artists use their link to add
 // works or to revise a work the curator sent back.
-import { now, newId, newToken, json, fail, text, int, num, EMAIL, logEvent, webUrl } from "../_lib/util.js";
+import { now, newId, newToken, json, fail, text, int, EMAIL, logEvent, webUrl, instagramHandle, usdAmount, centimetres, yearMade } from "../_lib/util.js";
 import { putPhoto, PHOTO_TYPES, MAX_PHOTO_BYTES, MAX_PHOTOS_PER_WORK } from "../_lib/photos.js";
 
 const MAX_WORKS = 5;
@@ -9,16 +9,20 @@ const EDITABLE = ["submitted", "changes_requested"];
 
 function readWork(data, i) {
   const g = (f) => data.get(`works[${i}][${f}]`);
+  // What the artist typed, read generously; anything we can't read is reported, never dropped.
+  const errors = [];
+  const read = (label, r) => { if (r.error) errors.push(`${label}: ${r.error}`); return r.value ?? null; };
   return {
+    errors,
     title: text(g("title"), 160),
-    year: int(g("year"), 1900, 2100),
+    year: read("Year", yearMade(g("year"))),
     medium: text(g("medium"), 160),
-    height_cm: num(g("height_cm"), 0, 2000),
-    width_cm: num(g("width_cm"), 0, 2000),
-    depth_cm: num(g("depth_cm"), 0, 2000),
+    height_cm: read("Height", centimetres(g("height_cm"))),
+    width_cm: read("Width", centimetres(g("width_cm"))),
+    depth_cm: read("Depth", centimetres(g("depth_cm"))),
     framed: g("framed") === "yes" ? 1 : 0,
     description: text(g("description"), 3000),
-    asking_price_usd: int(g("price"), 1, 10_000_000),
+    asking_price_usd: read("Price", usdAmount(g("price"))),
     human_made: g("human_made") === "yes" ? 1 : 0,
     files: data.getAll(`works[${i}][photos]`).filter((f) => f && typeof f === "object" && f.size > 0),
     keep: (g("keep_photos") || "").toString().split(",").map((s) => s.trim()).filter(Boolean),
@@ -28,6 +32,7 @@ function readWork(data, i) {
 function checkWork(w, n, existingCount = 0) {
   const where = `Work ${n}`;
   if (!w.title) return `${where}: please add a title.`;
+  if (w.errors.length) return `${where}, ${w.errors[0].charAt(0).toLowerCase()}${w.errors[0].slice(1)}`;
   if (!w.asking_price_usd) return `${where}: please add your price in US dollars.`;
   if (!w.human_made) return `${where}: please confirm the work is made by you, without generative AI.`;
   const total = existingCount + w.files.length;
@@ -81,13 +86,16 @@ export async function onRequestPost({ request, env }) {
     city: text(data.get("city"), 120),
     country: text(data.get("country"), 120),
     website: null,
-    instagram: text(data.get("instagram"), 120),
+    instagram: null,
     bio: text(data.get("bio"), 3000),
   };
 
   const web = webUrl(data.get("website"));
   if (web.error) return fail(web.error);
   profile.website = web.value;
+  const ig = instagramHandle(data.get("instagram"));
+  if (ig.error) return fail(ig.error);
+  profile.instagram = ig.handle ? "@" + ig.handle : null;
 
   if (!artist) {
     if (!profile.name) return fail("Please add your name.");
@@ -129,7 +137,7 @@ export async function onRequestPost({ request, env }) {
   const works = [];
   for (let i = 0; i < count; i++) {
     const w = readWork(data, i);
-    if (!w.title && !w.files.length && !w.asking_price_usd) continue; // an empty, unused block
+    if (!w.title && !w.files.length && !w.asking_price_usd && !w.errors.length) continue; // an empty, unused block
     const err = checkWork(w, i + 1);
     if (err) return fail(err);
     works.push(w);

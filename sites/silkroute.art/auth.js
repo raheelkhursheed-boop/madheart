@@ -70,7 +70,9 @@
 
     // Paste or type six digits and it submits itself.
     codeIn.addEventListener("input", () => {
-      codeIn.value = codeIn.value.replace(/\D/g, "").slice(0, 6);
+      // Accept a pasted line from the email ("Your SilkRoute code: 123 456") as well as typed digits.
+      const v = codeIn.value, six = /(?:^|\D)(\d{3})\s?(\d{3})(?:\D|$)/.exec(v);
+      codeIn.value = six ? six[1] + six[2] : v.replace(/\D/g, "").slice(0, 6);
       if (codeIn.value.length === 6 && !busy) form.requestSubmit();
     });
     q(".again")?.addEventListener("click", async () => {

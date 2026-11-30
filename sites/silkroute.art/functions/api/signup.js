@@ -8,6 +8,8 @@
 // Set in Cloudflare Pages → silkroute-art → Settings → Variables and Secrets:
 //   RESEND_API_KEY (secret), NOTIFY_EMAIL (secret, the inbox that gets notifications).
 // If either is missing, sign-ups are still saved and no email is sent.
+import { profileLink } from "../../links.js";
+
 const FORMS = {
   artists: ["name", "email", "city", "portfolio", "practice", "consent"],
   collectors: ["email", "country", "interest", "consent"],
@@ -79,6 +81,12 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const entry = { form, submitted_at: new Date().toISOString() };
   for (const f of fields) entry[f] = (data.get(f) || "").toString().replace(/[\r\n]+/g, f === "practice" ? "\n" : " ").slice(0, f === "practice" ? 1500 : 300);
   entry.email = email;
+  // "Portfolio or Instagram": stored as a full link. If it can't be read, keep what they typed
+  // rather than lose the sign-up (the page already asks them to fix it before sending).
+  if (entry.portfolio) {
+    const link = profileLink(entry.portfolio);
+    if (link.value) entry.portfolio = link.value;
+  }
 
   if (!env.SIGNUPS) return new Response("Sign-ups are temporarily unavailable. Please try again shortly.", { status: 503 });
   const key = `${form}:${entry.submitted_at}:${crypto.randomUUID().slice(0, 8)}`;

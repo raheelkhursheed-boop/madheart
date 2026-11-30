@@ -2,7 +2,7 @@
 // POST { name?, city?, country?, website?, instagram?, bio?, statement?, slug?, sort?, profile? }
 //   profile: "publish" | "hide". Publishing gives the artist a page at /artists/<slug>
 //   (made from the name if no slug is set).
-import { now, json, fail, text, int, logEvent, webUrl } from "../../../_lib/util.js";
+import { now, json, fail, text, int, logEvent, webUrl, instagramHandle } from "../../../_lib/util.js";
 import { slugify, uniqueSlug } from "../../../_lib/catalogue.js";
 import { scores } from "../../../_lib/matching.js";
 
@@ -35,7 +35,7 @@ export async function onRequestPost({ params, request, env, data: ctx }) {
     city: has("city") ? text(b.city, 120) : a.city,
     country: has("country") ? text(b.country, 120) : a.country,
     website: a.website,
-    instagram: has("instagram") ? text(b.instagram, 120) : a.instagram,
+    instagram: a.instagram,
     bio: has("bio") ? text(b.bio, 3000) : a.bio,
     statement: has("statement") ? text(b.statement, 5000) : a.statement,
     sort: has("sort") ? int(b.sort, -100000, 100000) ?? 0 : a.sort,
@@ -46,6 +46,11 @@ export async function onRequestPost({ params, request, env, data: ctx }) {
     const web = webUrl(b.website);
     if (web.error) return fail(web.error);
     f.website = web.value;
+  }
+  if (has("instagram")) {
+    const ig = instagramHandle(b.instagram);
+    if (ig.error) return fail(ig.error);
+    f.instagram = ig.handle ? "@" + ig.handle : null;
   }
   if (has("slug")) {
     const s = (text(b.slug, 60) || "").toLowerCase();

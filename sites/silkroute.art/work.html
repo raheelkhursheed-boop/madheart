@@ -103,11 +103,10 @@
 <script src="/shop.js"></script>
 <script>
 (async () => {
-  const { api, esc, usd, size, say } = SR;
+  const { api, esc, usd, size, say, isIndia } = SR;
   const $ = (q) => document.querySelector(q);
   const msg = (m, kind = "bad") => say($("#msg"), m, kind);
   const id = new URLSearchParams(location.search).get("id") || "";
-  const isIndia = (c) => /^\s*(india|in|bharat)\s*$/i.test(c || "");
   let work, stage, saved = false, order = null, tick;
 
   try {

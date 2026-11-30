@@ -33,7 +33,15 @@ export async function releaseExpiredHolds(db) {
   ]);
 }
 
-export const shippingRegion = (country) => (/^\s*(india|in|bharat)\s*$/i.test(country || "") ? "india" : "international");
+// "India", "india.", "INDIA ", "Republic of India", "IN", "IND", "Bharat", "भारत" all ship within India.
+// The work page (shop.js isIndia) uses the same rule, so the quote shown is the price charged.
+export const INDIA_NAMES = ["india", "in", "ind", "bharat", "bharath", "hindustan", "भारत", "bharat ganarajya"];
+export const isIndia = (country) => {
+  const s = String(country || "").normalize("NFKC").toLowerCase()
+    .replace(/[.,;:()'"!]/g, " ").replace(/\s+/g, " ").trim().replace(/^(the )?republic of /, "");
+  return INDIA_NAMES.includes(s);
+};
+export const shippingRegion = (country) => (isIndia(country) ? "india" : "international");
 
 // Holds one published work for the member and opens a pending order for it.
 // Returns { order } or { error, status }.

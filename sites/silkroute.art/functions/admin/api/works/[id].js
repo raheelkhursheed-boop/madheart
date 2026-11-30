@@ -1,5 +1,5 @@
 // One work, for the curator. GET returns it; POST { action, ...fields } changes it.
-import { json, fail, now, text, int, num, logEvent } from "../../../_lib/util.js";
+import { json, fail, now, text, int, logEvent, usdAmount, centimetres, yearMade } from "../../../_lib/util.js";
 
 // Which actions are allowed from which status, and where they lead.
 const MOVES = {
@@ -40,22 +40,32 @@ export async function onRequestPost({ params, request, env, data: ctx }) {
 
   // Fields the curator can edit at any time. Missing keys keep their current value.
   const has = (k) => Object.prototype.hasOwnProperty.call(body, k);
+  // Numbers typed by the curator: anything unreadable is refused, never saved as blank.
+  const errors = [];
+  const read = (k, label, parse, current) => {
+    if (!has(k)) return current;
+    const r = parse(body[k]);
+    if (r.error) errors.push(`${label}: ${r.error}`);
+    return r.value ?? null;
+  };
   const f = {
     title: has("title") ? text(body.title, 160) || work.title : work.title,
-    year: has("year") ? int(body.year, 1900, 2100) : work.year,
+    year: read("year", "Year", (v) => yearMade(v), work.year),
     medium: has("medium") ? text(body.medium, 160) : work.medium,
-    height_cm: has("height_cm") ? num(body.height_cm, 0, 2000) : work.height_cm,
-    width_cm: has("width_cm") ? num(body.width_cm, 0, 2000) : work.width_cm,
-    depth_cm: has("depth_cm") ? num(body.depth_cm, 0, 2000) : work.depth_cm,
+    height_cm: read("height_cm", "Height", (v) => centimetres(v), work.height_cm),
+    width_cm: read("width_cm", "Width", (v) => centimetres(v), work.width_cm),
+    depth_cm: read("depth_cm", "Depth", (v) => centimetres(v), work.depth_cm),
     framed: has("framed") ? (body.framed ? 1 : 0) : work.framed,
     description: has("description") ? text(body.description, 3000) : work.description,
-    price_usd: has("price_usd") ? int(body.price_usd, 1, 10_000_000) : work.price_usd,
-    ship_india_usd: has("ship_india_usd") ? int(body.ship_india_usd, 0, 100_000) : work.ship_india_usd,
-    ship_intl_usd: has("ship_intl_usd") ? int(body.ship_intl_usd, 0, 100_000) : work.ship_intl_usd,
+    price_usd: read("price_usd", "Gallery price", (v) => usdAmount(v), work.price_usd),
+    ship_india_usd: read("ship_india_usd", "Shipping within India", (v) => usdAmount(v, { min: 0, max: 100_000 }), work.ship_india_usd),
+    ship_intl_usd: read("ship_intl_usd", "Shipping elsewhere", (v) => usdAmount(v, { min: 0, max: 100_000 }), work.ship_intl_usd),
     note_to_artist: has("note_to_artist") ? text(body.note_to_artist, 2000) : work.note_to_artist,
     admin_note: has("admin_note") ? text(body.admin_note, 3000) : work.admin_note,
     sort: has("sort") ? int(body.sort, -100000, 100000) ?? 0 : work.sort,
   };
+
+  if (errors.length) return fail(errors.join(" "));
 
   let status = work.status;
   if (action !== "save") {

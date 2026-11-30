@@ -37,8 +37,8 @@
         <label>Email <input name="email" type="email" autocomplete="email" required></label>
         <label>City <input name="city" autocomplete="address-level2"></label>
         <label>Country <input name="country" autocomplete="country-name"></label>
-        <label>Website <span class="opt">optional</span><input name="website" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="www.example.com"></label>
-        <label>Instagram <span class="opt">optional</span><input name="instagram" placeholder="@"></label>
+        <label>Website <span class="opt">optional</span><input name="website" type="text" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" data-link="website" placeholder="www.yoursite.com"></label>
+        <label>Instagram <span class="opt">optional</span><input name="instagram" autocapitalize="off" autocorrect="off" spellcheck="false" data-link="instagram" placeholder="@yourname"></label>
         <label class="full">Your practice <textarea name="bio" required placeholder="Where you work, what you make and why. A short paragraph is plenty."></textarea></label>
       </div>
     </section>
@@ -103,7 +103,7 @@
       <label>Your price, US dollars <span class="money"><input data-f="price" inputmode="numeric" placeholder="2,400" required></span></label>
       <label class="full">About this work <textarea data-f="description" placeholder="What it is, how it was made, what it holds for you."></textarea></label>
       <div class="full fl">Photos <span class="opt" style="letter-spacing:.04em;text-transform:none;font-weight:400">up to 6 · the first is the cover</span>
-        <label class="drop"><input type="file" accept="image/jpeg,image/png,image/webp" multiple><b>Add photos</b><span>Drop them here or choose from your device. JPEG, PNG or WebP.</span></label>
+        <label class="drop"><input type="file" accept="image/*" multiple><b>Add photos</b><span>Drop them here or choose from your device. Up to 6 per work.</span></label>
         <div class="thumbs"></div>
       </div>
       <label class="check full"><input type="checkbox" data-f="human_made" value="yes"><span>I made this work myself. It was not made with generative AI.</span></label>
@@ -111,6 +111,7 @@
   </div>
 </template>
 
+<script type="module" src="/links.js"></script>
 <script>
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -120,18 +121,22 @@
   const MAX_WORKS = 5, MAX_PHOTOS = 6, MAX_EDGE = 2400;
   const blocks = []; // { el, files: [{blob, url}], keep: [{id, url}] }
 
-  // Resize large photos in the browser before upload: long edge 2400px, JPEG.
+  // Resize large photos in the browser before upload: long edge 2400px, JPEG. Photos the gallery
+  // can't show as they are (HEIC from iPhones, TIFF, BMP…) are converted to JPEG when this browser
+  // can open them. → a File, or null when the photo can't be read at all.
+  const SHOWABLE = /^image\/(jpeg|png|webp)$/;
   async function shrink(file) {
     try {
       const bmp = await createImageBitmap(file);
       const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
-      if (scale === 1 && file.size < 3e6) return file;
+      if (scale === 1 && file.size < 3e6 && SHOWABLE.test(file.type)) return file;
       const c = document.createElement("canvas");
       c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
       c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
       const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
-      return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
-    } catch { return file; }
+      if (blob) return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+    } catch { /* this browser can't open it */ }
+    return SHOWABLE.test(file.type) && file.size <= 12e6 ? file : null;
   }
 
   function renumber() {
@@ -162,8 +167,8 @@
   async function addFiles(b, fileList) {
     for (const f of [...fileList]) {
       if (b.keep.length + b.files.length >= MAX_PHOTOS) break;
-      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { showErr("Photos must be JPEG, PNG or WebP. HEIC photos from iPhone: export them as JPEG first, or choose them from Photos, which converts them."); continue; }
       const s = await shrink(f);
+      if (!s) { showErr(`We couldn't open "${f.name}". Please send photos as JPEG, PNG or WebP (on an iPhone, choose them from Photos, which converts them).`); continue; }
       b.files.push({ blob: s, url: URL.createObjectURL(s) });
     }
     drawThumbs(b);
@@ -211,6 +216,9 @@
     if (!token) {
       for (const n of ["name", "email", "bio"]) if (!form.elements[n].value.trim()) return showErr("Please fill in your name, email and a few words about your practice.");
       if (!form.elements.consent.checked) return showErr("Please tick the box before you send.");
+    }
+    for (const el of form.querySelectorAll("input[data-link]")) {
+      if (!el.closest("[hidden]") && !el.checkValidity()) { el.focus(); return showErr(el.validationMessage); }
     }
     for (const [i, b] of blocks.entries()) {
       const v = (f) => { const el = $(`[data-f=${f}]`, b.el); return el ? el.value.trim() : ""; };

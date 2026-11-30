@@ -68,5 +68,10 @@ window.SR = (() => {
     });
   }
 
-  return { esc, usd, size, api, say, card, wireSave };
+  // Same rule as functions/_lib/checkout.js isIndia, so the quote shown is the price charged.
+  const INDIA_NAMES = ["india", "in", "ind", "bharat", "bharath", "hindustan", "भारत", "bharat ganarajya"];
+  const isIndia = (country) => INDIA_NAMES.includes(String(country || "").normalize("NFKC").toLowerCase()
+    .replace(/[.,;:()'"!]/g, " ").replace(/\s+/g, " ").trim().replace(/^(the )?republic of /, ""));
+
+  return { esc, usd, size, api, say, card, wireSave, isIndia };
 })();

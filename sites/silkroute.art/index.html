@@ -455,7 +455,7 @@ footer{border-top:1px solid var(--rule);padding-block:clamp(56px,7vw,96px) 32px}
           <label for="a-name">Name<input id="a-name" name="name" required maxlength="120" autocomplete="name"></label>
           <label for="a-city">City<input id="a-city" name="city" required maxlength="120"></label>
           <label class="full" for="a-email">Email<input id="a-email" name="email" type="email" required autocomplete="email"></label>
-          <label class="full" for="a-link">Portfolio or Instagram<input id="a-link" name="portfolio" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="www.example.com or @instagram"></label>
+          <label class="full" for="a-link">Portfolio or Instagram<input id="a-link" name="portfolio" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" data-link="profile" placeholder="@yourname or www.yoursite.com"></label>
           <label class="full check" for="a-consent"><input id="a-consent" name="consent" type="checkbox" value="yes" required> <span>You may contact me about my work. <a href="/privacy.html">Privacy</a></span></label>
         </div>
         <span class="sp"></span>
@@ -478,7 +478,7 @@ footer{border-top:1px solid var(--rule);padding-block:clamp(56px,7vw,96px) 32px}
         </div>
         <div class="step2" hidden>
           <div class="fields">
-            <label class="full" for="c-code">Six-digit code<input class="code-in" id="c-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="······"></label>
+            <label class="full" for="c-code">Six-digit code<input class="code-in" id="c-code" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="······"></label>
           </div>
           <p class="sub" style="margin-top:12px">We sent it to <b class="sent-to"></b>. It works for ten minutes.</p>
           <div class="row-links"><button type="button" class="linkbtn again">Send a new code</button><button type="button" class="linkbtn other">Use a different email</button></div>
@@ -554,5 +554,6 @@ if("IntersectionObserver" in window){
 })();
 </script>
 <script src="/auth.js" defer></script>
+<script type="module" src="/links.js"></script>
 </body>
 </html>

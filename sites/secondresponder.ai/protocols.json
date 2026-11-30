@@ -1,0 +1,59 @@
+{
+  "name": "Second Responder response protocols",
+  "version": "0.1-draft",
+  "updated": "2026-11-30",
+  "status": "Draft for review by partners and emergency managers. Not operational guidance.",
+  "about": "Every response starts from a protocol for the type of disaster: who is calling for help, what to mobilise and in what order, and when the loop is closed. Protocols are adjusted for weather, response phase and the people affected, and build on the Sphere humanitarian standards and on citizen-led responses such as JKFloodRelief (Kashmir floods, 2014).",
+  "phases": ["rescue", "relief", "rehabilitation"],
+  "adjust_for": {
+    "weather": "Cold, heat, rain or smoke change shelter, clothing, water and health needs.",
+    "phase": "Needs move from rescue to relief to rehabilitation; reassess at each step.",
+    "people_affected": "Children, older people, people with disabilities, pregnant women and people with chronic illness need specific supplies and priority."
+  },
+  "protocols": [
+    {
+      "id": "flood",
+      "hazard": "Flood",
+      "calls_for_help": ["Families stranded on rooftops", "No clean drinking water", "Medicines running out"],
+      "mobilise": {
+        "rescue": ["Boats and rescue teams", "Phone charging and connectivity"],
+        "relief": ["Drinking water", "Dry rations", "Medical teams", "Shelter and housing"],
+        "rehabilitation": ["Cleaning kits", "Disease prevention", "Help rebuilding homes"]
+      },
+      "loop_closed": "Families rescued, sheltered and resupplied until the water goes down."
+    },
+    {
+      "id": "earthquake",
+      "hazard": "Earthquake",
+      "calls_for_help": ["People trapped under rubble", "The injured", "Homes too unsafe to sleep in"],
+      "mobilise": {
+        "rescue": ["Search and rescue", "Heavy equipment", "Doctors and blood donors"],
+        "relief": ["Tents and blankets", "Food and water", "Structural engineers to check homes"],
+        "rehabilitation": ["Temporary housing", "Counselling and care"]
+      },
+      "loop_closed": "Survivors found and treated, families safely sheltered through the aftershocks."
+    },
+    {
+      "id": "wildfire",
+      "hazard": "Wildfire",
+      "calls_for_help": ["People who need a way out", "A place to stay", "Help with pets and livestock"],
+      "mobilise": {
+        "rescue": ["Evacuation rides", "Fuel", "Animal trailers"],
+        "relief": ["Spare rooms and hotel stays", "N95 masks", "Essentials kits", "Animal shelter"],
+        "rehabilitation": ["Longer-term housing", "Replacement documents and essentials"]
+      },
+      "loop_closed": "Everyone out safely, housed nearby, and animals cared for until they can go home."
+    },
+    {
+      "id": "flash-flood",
+      "hazard": "Flash flood",
+      "calls_for_help": ["People cut off within minutes", "Cars swept away", "Relatives missing"],
+      "mobilise": {
+        "rescue": ["Swift-water rescue", "Text alerts via telecom partners", "Road and route updates"],
+        "relief": ["High-ground shelter", "Missing-person tracing", "Dry clothes and food"],
+        "rehabilitation": ["Family reunification", "Debris clearing"]
+      },
+      "loop_closed": "People reached in time, families reunited, everyone accounted for."
+    }
+  ]
+}

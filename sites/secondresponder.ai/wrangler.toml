@@ -1,0 +1,25 @@
+# Cloudflare Pages configuration for secondresponder.ai.
+# This file is the source of truth for bindings: change them here, not in the dashboard.
+name = "secondresponder-ai"
+pages_build_output_dir = "."
+compatibility_date = "2026-11-30"
+
+# Production: the onboarding database, plus the original waitlist (read only, kept for the first sign-ups).
+[[d1_databases]]
+binding = "DB"
+database_name = "secondresponder"
+database_id = "3be7b1a0-d92e-4ad2-80fd-951a0a02d10b"
+
+[[kv_namespaces]]
+binding = "WAITLIST"
+id = "105ed4f39f1343a8b147c6ca433862bb"
+
+# Preview branches write to a separate database so tests never touch real sign-ups.
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "secondresponder-preview"
+database_id = "8bfc797d-2095-45e4-85a7-71eb978fa3eb"
+
+[[env.preview.kv_namespaces]]
+binding = "WAITLIST"
+id = "105ed4f39f1343a8b147c6ca433862bb"

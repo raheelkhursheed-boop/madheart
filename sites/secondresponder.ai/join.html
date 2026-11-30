@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Join · Second Responder</title>
+<meta name="description" content="Join Second Responder as a volunteer or a partner organisation, and be ready before the next disaster.">
+<meta name="theme-color" content="#F6F4EF">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+.tabs{display:flex;gap:0;margin-top:clamp(36px,4vw,56px);border-bottom:1px solid var(--rule-strong)}
+.tabs a{padding:16px 22px 14px;font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3);border:1px solid transparent;border-bottom:0;margin-bottom:-1px}
+.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--rule-strong);background:var(--paper)}
+.tabs a:hover{color:var(--ink)}
+.formwrap{display:grid;grid-template-columns:8fr 4fr;gap:clamp(32px,6vw,96px);padding-top:clamp(36px,4vw,56px);align-items:start}
+form{display:grid;gap:clamp(30px,3vw,40px)}
+form h2{font-size:clamp(30px,3vw,44px);letter-spacing:-.025em}
+form .sub{color:var(--ink-2);max-width:58ch;margin-top:10px}
+.submit{display:flex;gap:20px;align-items:center;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--rule)}
+.submit span{font-size:14.5px;color:var(--ink-3)}
+.side{position:sticky;top:110px;border-top:1px solid var(--rule-strong);padding-top:24px}
+.side h3{font-size:24px;margin-bottom:16px}
+.side ol{margin:0;padding:0;list-style:none;display:grid;gap:16px;counter-reset:s}
+.side li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;color:var(--ink-2);font-size:16px}
+.side li::before{content:counter(s,lower-roman)".";font-family:var(--serif);font-style:italic;color:var(--flare);font-size:18px}
+.side p{margin-top:24px;font-size:14.5px;color:var(--ink-3)}
+.side p a{text-decoration:underline;text-decoration-color:var(--flare);text-underline-offset:3px}
+.js form[hidden]{display:none}
+@media (max-width:960px){.formwrap{grid-template-columns:1fr}.side{position:static}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10.3 10.3a8 8 0 0 0 0 11.4M21.7 10.3a8 8 0 0 1 0 11.4"/><path d="M6 6a14 14 0 0 0 0 20M26 6a14 14 0 0 1 0 20" opacity=".55"/></g><circle cx="16" cy="16" r="3.2" fill="currentColor"/></symbol>
+</svg>
+<header class="top paper" id="top-bar">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Second Responder home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Second <i>Responder</i></span></a>
+    <nav class="main" aria-label="Main"><a href="/#how">How it works</a><a href="/#protocols">Protocols</a><a href="/#story">Why</a><a href="/#principles">Principles</a></nav>
+    <a class="cta" href="/">Home</a>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="wrap">
+    <span class="label">Join</span>
+    <h1>Be ready for the <em>next one</em></h1>
+    <p class="lede">Tell us a little about yourself. We ask only what a response needs, and you can see or delete it any time.</p>
+
+    <nav class="tabs" aria-label="Who is joining">
+      <a href="?for=volunteer" data-tab="volunteer">Volunteer</a>
+      <a href="?for=partner" data-tab="partner">Partner organisation</a>
+    </nav>
+
+    <div class="formwrap">
+      <div>
+        <p class="alert" id="error" hidden></p>
+
+        <form id="volunteer" method="POST" action="/api/join" data-form="volunteer">
+          <input type="hidden" name="kind" value="volunteer">
+          <p class="hp"><label>Leave this empty <input name="company-website" tabindex="-1" autocomplete="off"></label></p>
+          <div><h2>Volunteer</h2><p class="sub">For people who can give time, skills, a vehicle or a room when disaster strikes near them, or help from anywhere.</p></div>
+          <div class="fields">
+            <label class="f">Your name<input name="name" autocomplete="name" required maxlength="120"></label>
+            <label class="f">Email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+            <label class="f">Country
+              <select name="country" required><option value="">Choose</option><option>India</option><option>Canada</option><option>United States</option><option>Nepal</option><option>Somewhere else</option></select>
+            </label>
+            <label class="f">City or district <span class="opt">never your street address</span><input name="city" autocomplete="address-level2" required maxlength="120"></label>
+            <fieldset class="full"><legend>How you can help <span class="opt">choose all that apply</span></legend>
+              <div class="chips">
+                <label><input type="checkbox" name="skills" value="On-the-ground help"><span>On-the-ground help</span></label>
+                <label><input type="checkbox" name="skills" value="First aid or medical"><span>First aid or medical</span></label>
+                <label><input type="checkbox" name="skills" value="Driving or a vehicle"><span>Driving or a vehicle</span></label>
+                <label><input type="checkbox" name="skills" value="Boat or water rescue"><span>Boat or water rescue</span></label>
+                <label><input type="checkbox" name="skills" value="A spare room"><span>A spare room</span></label>
+                <label><input type="checkbox" name="skills" value="Languages and translation"><span>Languages and translation</span></label>
+                <label><input type="checkbox" name="skills" value="Tech, data or mapping"><span>Tech, data or mapping</span></label>
+                <label><input type="checkbox" name="skills" value="Communications and social media"><span>Communications and social media</span></label>
+                <label><input type="checkbox" name="skills" value="Logistics and supplies"><span>Logistics and supplies</span></label>
+                <label><input type="checkbox" name="skills" value="Counselling and care"><span>Counselling and care</span></label>
+              </div>
+            </fieldset>
+            <label class="f">When you can help
+              <select name="availability" required><option value="">Choose</option><option>Within hours, any time</option><option>Evenings and weekends</option><option>Only in my own city</option><option>Remote only</option></select>
+            </label>
+            <label class="f">Languages you speak <span class="opt">optional</span><input name="languages" maxlength="200" placeholder="e.g. English, Hindi, Kashmiri"></label>
+            <label class="f full">An organisation you already volunteer with <span class="opt">optional</span><input name="affiliation" maxlength="200"></label>
+            <label class="check full"><input type="checkbox" name="consent_contact" value="yes" required><span>Second Responder may email me about volunteering, training and launch where I live. See the <a href="/privacy">privacy notice</a>.</span></label>
+            <label class="check full"><input type="checkbox" name="consent_share" value="yes"><span>During an activation, Second Responder may share my name, contact details and skills with a vetted partner organisation that is responding near me. <span class="opt">Optional; you can change this later.</span></span></label>
+          </div>
+          <div class="submit"><button class="btn fill" type="submit">Join the roster <span class="a" aria-hidden="true">&rarr;</span></button><span>You&rsquo;ll get a private link to see or delete your details.</span></div>
+        </form>
+
+        <form id="partner" method="POST" action="/api/join" data-form="partner">
+          <input type="hidden" name="kind" value="partner">
+          <p class="hp"><label>Leave this empty <input name="company-website" tabindex="-1" autocomplete="off"></label></p>
+          <div><h2>Partner organisation</h2><p class="sub">For companies, NGOs, public agencies and community groups that can commit people or resources before the next crisis.</p></div>
+          <div class="fields">
+            <label class="f">Organisation<input name="org_name" autocomplete="organization" required maxlength="160"></label>
+            <label class="f">Type
+              <select name="org_type" required><option value="">Choose</option><option>Company</option><option>Nonprofit or NGO</option><option>Government or public agency</option><option>Community or faith group</option><option>Hospital or health provider</option><option>University or research</option></select>
+            </label>
+            <label class="f">Website <span class="opt">optional</span><input name="website" inputmode="url" autocomplete="url" maxlength="200" placeholder="example.org"></label>
+            <label class="f">Regions you serve <span class="opt">states, provinces or cities</span><input name="regions" maxlength="300"></label>
+            <fieldset class="full"><legend>Countries you operate in</legend>
+              <div class="chips">
+                <label><input type="checkbox" name="countries" value="India"><span>India</span></label>
+                <label><input type="checkbox" name="countries" value="Canada"><span>Canada</span></label>
+                <label><input type="checkbox" name="countries" value="United States"><span>United States</span></label>
+                <label><input type="checkbox" name="countries" value="Nepal"><span>Nepal</span></label>
+                <label><input type="checkbox" name="countries" value="Somewhere else"><span>Somewhere else</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="full"><legend>What you could offer <span class="opt">choose all that apply</span></legend>
+              <div class="chips">
+                <label><input type="checkbox" name="offers" value="Housing or shelter"><span>Housing or shelter</span></label>
+                <label><input type="checkbox" name="offers" value="Transport and logistics"><span>Transport and logistics</span></label>
+                <label><input type="checkbox" name="offers" value="Food, water and supplies"><span>Food, water and supplies</span></label>
+                <label><input type="checkbox" name="offers" value="Medical supplies or care"><span>Medical supplies or care</span></label>
+                <label><input type="checkbox" name="offers" value="Connectivity and messaging"><span>Connectivity and messaging</span></label>
+                <label><input type="checkbox" name="offers" value="Volunteers or staff"><span>Volunteers or staff</span></label>
+                <label><input type="checkbox" name="offers" value="Data, maps or tech"><span>Data, maps or tech</span></label>
+                <label><input type="checkbox" name="offers" value="Warehousing"><span>Warehousing</span></label>
+                <label><input type="checkbox" name="offers" value="Funding"><span>Funding</span></label>
+              </div>
+            </fieldset>
+            <label class="f full">Roughly what, and how much <span class="opt">optional</span><textarea name="capacity" maxlength="1000" placeholder="e.g. 40 hotel rooms within 48 hours in Vancouver; free SMS to 1 million subscribers in Kerala"></textarea></label>
+            <label class="f">Your name<input name="contact_name" autocomplete="name" required maxlength="120"></label>
+            <label class="f">Your role <span class="opt">optional</span><input name="contact_role" autocomplete="organization-title" maxlength="120"></label>
+            <label class="f full">Work email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+            <label class="check full"><input type="checkbox" name="pilot_interest" value="yes"><span>We would consider joining a pilot or a tabletop exercise in 2027.</span></label>
+            <label class="check full"><input type="checkbox" name="consent_contact" value="yes" required><span>Second Responder may contact me about partnering. See the <a href="/privacy">privacy notice</a>.</span></label>
+          </div>
+          <div class="submit"><button class="btn fill" type="submit">Join the network <span class="a" aria-hidden="true">&rarr;</span></button><span>We reply to every organisation personally.</span></div>
+        </form>
+      </div>
+
+      <aside class="side">
+        <h3>What happens next</h3>
+        <ol>
+          <li>We confirm your details and, for partners, set up a short call.</li>
+          <li>Volunteers are introduced to a vetted partner near them.</li>
+          <li>Before the season, we run training and a practice response.</li>
+          <li>When disaster strikes nearby, you hear from us first.</li>
+        </ol>
+        <p>Your details stay with Second Responder. We never sell them or use them for ads. <a href="/privacy">Privacy notice</a></p>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<footer class="slim">
+  <div class="wrap">
+    <div class="legal"><span>&copy; 2026 Second Responder</span><span>If a life is in danger right now, <b>call your local emergency number</b></span></div>
+  </div>
+</footer>
+<script src="/assets/site.js" defer></script>
+<script src="/assets/join.js" defer></script>
+</body>
+</html>

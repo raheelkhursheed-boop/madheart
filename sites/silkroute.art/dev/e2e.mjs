@@ -138,6 +138,69 @@ async function main() {
     check("published photo is served", img.status === 200 && img.headers.get("content-type") === "image/png", img.status);
   }
 
+  console.log("Artist profiles");
+  r = await admin("/admin/api/artists");
+  const artistRow = (r.data.artists || []).find((a) => a.email === artistEmail);
+  check("admin lists artists", r.status === 200 && Boolean(artistRow), r.data);
+  r = await custodian("/api/artists");
+  check("hidden profile isn't listed", r.status === 200 && !r.data.artists.some((a) => a.name === "Test Artist"), r.data);
+  let slug;
+  if (artistRow) {
+    r = await admin(`/admin/api/artists/${artistRow.id}`, { method: "POST", body: { slug: "Bad Slug!" } });
+    check("bad page address refused", r.status === 400, r);
+    r = await admin(`/admin/api/artists/${artistRow.id}`, {
+      method: "POST", body: { statement: "I paint what the water keeps.", profile: "publish" },
+    });
+    slug = r.data.artist?.slug;
+    check("publishing makes a page address from the name", r.status === 200 && /^test-artist(-\d+)?$/.test(slug || ""), r.data);
+    check("desk API never shows the artist's private link", r.data.artist && !("token" in r.data.artist), r.data.artist);
+  }
+  r = await custodian("/api/artists");
+  const listed = (r.data.artists || []).find((a) => a.slug === slug);
+  check("published profile is listed with its work count", listed?.works_count === 1, r.data);
+  r = await custodian(`/api/artists/${slug}`);
+  check("profile page shows statement and works with prices",
+    r.status === 200 && r.data.artist.statement === "I paint what the water keeps." && r.data.works[0]?.price_usd === 2000, r.data);
+  r = await anon(`/api/artists/${slug}`);
+  check("private stage: signed-out visitor can't see artist pages", r.status === 401, r);
+
+  console.log("Works API");
+  r = await custodian(`/api/works?artist=${slug}&available=1&sort=price_desc`);
+  check("filter by artist and availability", r.status === 200 && r.data.total === 1 && r.data.works[0].available === true, r.data);
+  r = await custodian("/api/works?min=5000");
+  check("price filter excludes cheaper works", r.status === 200 && !r.data.works.some((w) => w.id === work?.id), r.data);
+  r = await custodian("/api/works?q=dal%20at");
+  check("search by title", r.data.works?.some((w) => w.id === work?.id), r.data);
+  r = await custodian("/api/works?q=%25");
+  check("search treats % literally", r.status === 200 && r.data.total === 0, r.data);
+  r = await custodian(`/api/works/${work?.id}`);
+  check("work detail with photos", r.status === 200 && r.data.photos.length === 1 && r.data.shortlisted === false, r.data);
+  r = await anon(`/api/works/${work?.id}`);
+  check("work detail needs gallery access", r.status === 401, r);
+
+  console.log("Shortlist");
+  r = await custodian("/api/shortlist", { method: "POST", body: { work_id: work?.id, note: "For the hall" } });
+  check("add to shortlist", r.status === 200 && r.data.works.length === 1 && r.data.works[0].note === "For the hall", r.data);
+  r = await custodian("/api/shortlist", { method: "POST", body: { work_id: work?.id } });
+  check("adding twice keeps one entry", r.data.works?.length === 1, r.data);
+  r = await custodian("/api/shortlist", { method: "POST", body: { work_id: "w_nope" } });
+  check("unknown work refused", r.status === 404, r);
+  r = await custodian(`/api/works/${work?.id}`);
+  check("work detail shows it is shortlisted", r.data.shortlisted === true, r.data);
+  r = await custodian(`/api/shortlist?work_id=${work?.id}`, { method: "DELETE" });
+  check("remove from shortlist", r.status === 200 && r.data.works.length === 0, r.data);
+  r = await anon("/api/shortlist");
+  check("shortlist needs an account", r.status === 401, r);
+
+  console.log("Preview stage");
+  await admin("/admin/api/settings", { method: "POST", body: { launch_stage: "preview" } });
+  r = await anon(`/api/artists/${slug}`);
+  check("preview: artist page is public, without prices",
+    r.status === 200 && r.data.prices_shown === false && r.data.works[0] && !("price_usd" in r.data.works[0]), r.data);
+  r = await anon("/api/works");
+  check("preview: gallery still closed to signed-out visitors", r.status === 401, r);
+  await admin("/admin/api/settings", { method: "POST", body: { launch_stage: "private" } });
+
   console.log("Wrong codes are limited");
   const guesser = client();
   const gEmail = `guess-${run}@test.local`;

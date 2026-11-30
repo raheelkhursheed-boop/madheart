@@ -10,6 +10,11 @@ PORT="${PORT:-8799}"
 WRANGLER="npx --yes wrangler@4"
 cd "$SITE"
 
+if curl -s -o /dev/null "http://localhost:$PORT/"; then
+  echo "Port $PORT is already in use (an old wrangler still running?). Stop it or set PORT." >&2
+  exit 1
+fi
+
 $WRANGLER d1 migrations apply silkroute-catalog --local --persist-to "$STATE" >"$STATE/migrate.log" 2>&1 \
   || { cat "$STATE/migrate.log"; exit 1; }
 

@@ -86,6 +86,16 @@ async function main() {
   check("preview stage without a provider: buying closed", paymentProvider({ TEST_PAYMENTS: "1" }, "preview") === null);
   check("unknown provider name is ignored", paymentProvider({ PAYMENT_PROVIDER: "toString" }, "public") === null);
 
+  console.log("Website addresses (unit)");
+  const { webUrl } = await import("../functions/_lib/util.js");
+  check("www.example.com accepted as https", webUrl("www.raheelkhursheed.com").value === "https://www.raheelkhursheed.com");
+  check("bare domain accepted as https", webUrl(" raheelkhursheed.com ").value === "https://raheelkhursheed.com");
+  check("full address kept", webUrl("http://example.co.in/work/").value === "http://example.co.in/work/");
+  check("blank website is fine", webUrl("").value === null && !webUrl("").error);
+  for (const bad of ["javascript:alert(1)", "mailto:a@b.com", "a@b.com", "not a website", "localhost", "ftp://x.com", "https://u:p@x.com"]) {
+    check(`refused: ${bad}`, Boolean(webUrl(bad).error), webUrl(bad));
+  }
+
   const anon = client();
   const admin = client(); // localhost + ADMIN_DEV_EMAIL stands in for Cloudflare Access
   const run = Date.now().toString(36);
@@ -111,6 +121,7 @@ async function main() {
   form.set("city", "Srinagar");
   form.set("country", "India");
   form.set("bio", "Paints the lake at dawn.");
+  form.set("website", "not a website");
   form.set("consent", "yes");
   form.set("work_count", "1");
   form.set("works[0][title]", "Dal at dawn");
@@ -119,6 +130,9 @@ async function main() {
   form.set("works[0][price]", "1800");
   form.set("works[0][human_made]", "yes");
   form.append("works[0][photos]", new Blob([PNG], { type: "image/png" }), "dal.png");
+  r = await anon("/api/submit", { method: "POST", form });
+  check("submission with a broken website is refused", r.status === 400 && /website/i.test(r.data.error), r);
+  form.set("website", "www.test-artist.example.com");
   r = await anon("/api/submit", { method: "POST", form });
   check("artist can submit a work", r.status === 200 && r.data.ok, r);
 
@@ -175,6 +189,8 @@ async function main() {
   if (artistRow) {
     r = await admin(`/admin/api/artists/${artistRow.id}`, { method: "POST", body: { slug: "Bad Slug!" } });
     check("bad page address refused", r.status === 400, r);
+    r = await admin(`/admin/api/artists/${artistRow.id}`, { method: "POST", body: { website: "javascript:alert(1)" } });
+    check("admin: a script address is refused as a website", r.status === 400, r);
     r = await admin(`/admin/api/artists/${artistRow.id}`, {
       method: "POST", body: { statement: "I paint what the water keeps.", profile: "publish" },
     });
@@ -186,6 +202,7 @@ async function main() {
   const listed = (r.data.artists || []).find((a) => a.slug === slug);
   check("published profile is listed with its work count", listed?.works_count === 1, r.data);
   r = await custodian(`/api/artists/${slug}`);
+  check("a website typed as www.… is stored as https://", r.data.artist?.website === "https://www.test-artist.example.com", r.data.artist);
   check("profile page shows statement and works with prices",
     r.status === 200 && r.data.artist.statement === "I paint what the water keeps." && r.data.works[0]?.price_usd === 2000, r.data);
   r = await anon(`/api/artists/${slug}`);

@@ -2,7 +2,7 @@
 // POST { name?, city?, country?, website?, instagram?, bio?, statement?, slug?, sort?, profile? }
 //   profile: "publish" | "hide". Publishing gives the artist a page at /artists/<slug>
 //   (made from the name if no slug is set).
-import { now, json, fail, text, int, logEvent } from "../../../_lib/util.js";
+import { now, json, fail, text, int, logEvent, webUrl } from "../../../_lib/util.js";
 import { slugify, uniqueSlug } from "../../../_lib/catalogue.js";
 import { scores } from "../../../_lib/matching.js";
 
@@ -34,7 +34,7 @@ export async function onRequestPost({ params, request, env, data: ctx }) {
     name: has("name") ? text(b.name, 120) || a.name : a.name,
     city: has("city") ? text(b.city, 120) : a.city,
     country: has("country") ? text(b.country, 120) : a.country,
-    website: has("website") ? text(b.website, 300) : a.website,
+    website: a.website,
     instagram: has("instagram") ? text(b.instagram, 120) : a.instagram,
     bio: has("bio") ? text(b.bio, 3000) : a.bio,
     statement: has("statement") ? text(b.statement, 5000) : a.statement,
@@ -42,6 +42,11 @@ export async function onRequestPost({ params, request, env, data: ctx }) {
     slug: a.slug,
     profile_status: a.profile_status,
   };
+  if (has("website")) {
+    const web = webUrl(b.website);
+    if (web.error) return fail(web.error);
+    f.website = web.value;
+  }
   if (has("slug")) {
     const s = (text(b.slug, 60) || "").toLowerCase();
     if (s && !SLUG.test(s)) return fail("The page address may use only lower-case letters, numbers and single hyphens.");

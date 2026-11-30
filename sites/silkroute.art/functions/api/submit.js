@@ -1,7 +1,7 @@
 // Artist submissions: a profile plus one or more works with photos (multipart form).
 // New artists get a private status link (token). Returning artists use their link to add
 // works or to revise a work the curator sent back.
-import { now, newId, newToken, json, fail, text, int, num, EMAIL, logEvent } from "../_lib/util.js";
+import { now, newId, newToken, json, fail, text, int, num, EMAIL, logEvent, webUrl } from "../_lib/util.js";
 import { putPhoto, PHOTO_TYPES, MAX_PHOTO_BYTES, MAX_PHOTOS_PER_WORK } from "../_lib/photos.js";
 
 const MAX_WORKS = 5;
@@ -80,10 +80,14 @@ export async function onRequestPost({ request, env }) {
     email: (text(data.get("email"), 254) || "").toLowerCase() || null,
     city: text(data.get("city"), 120),
     country: text(data.get("country"), 120),
-    website: text(data.get("website"), 300),
+    website: null,
     instagram: text(data.get("instagram"), 120),
     bio: text(data.get("bio"), 3000),
   };
+
+  const web = webUrl(data.get("website"));
+  if (web.error) return fail(web.error);
+  profile.website = web.value;
 
   if (!artist) {
     if (!profile.name) return fail("Please add your name.");

@@ -30,3 +30,10 @@ Each order item stores the price, shipping and the split (artist 70%, residency 
 Payments: `functions/_lib/payments.js`. `TEST_PAYMENTS = "1"` (previews and local tests only) lets test orders
 be confirmed without money at the private stage. On silkroute.art buying stays closed until the preview stage
 and a live provider (`PAYMENT_PROVIDER` + an entry in `LIVE_PROVIDERS`, webhook at `/api/webhooks/<provider>`).
+
+## Matching and admin
+`functions/_lib/matching.js` holds the vocabulary from the matching plan. Custodians answer at
+`/api/me/profile`; the curator corrects at `/admin/api/members/:id/profile` and pins works at
+`/admin/api/members/:id/picks` (custodians read them at `/api/picks`). Artist tiers are scored at
+`/admin/api/artists/:id/score` and kept as history; they never reach a public endpoint.
+Automatic scoring waits for Raheel's answers to the plan's open questions.

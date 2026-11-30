@@ -1,9 +1,10 @@
-// One artist, for the curator. GET → { artist, works }
+// One artist, for the curator. GET → { artist, works, score } (score = current internal tier, or null)
 // POST { name?, city?, country?, website?, instagram?, bio?, statement?, slug?, sort?, profile? }
 //   profile: "publish" | "hide". Publishing gives the artist a page at /artists/<slug>
 //   (made from the name if no slug is set).
 import { now, json, fail, text, int, logEvent } from "../../../_lib/util.js";
 import { slugify, uniqueSlug } from "../../../_lib/catalogue.js";
+import { scores } from "../../../_lib/matching.js";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -13,7 +14,8 @@ async function load(db, id) {
   delete artist.token; // the private link is the artist's, not shown on the desk API
   const works = (await db.prepare("SELECT id, title, status, price_usd, sort FROM works WHERE artist_id = ? ORDER BY sort, created_at DESC")
     .bind(id).all()).results;
-  return { artist, works };
+  artist.portrait = artist.portrait_photo_id ? `/media/${artist.portrait_photo_id}` : null;
+  return { artist, works, score: (await scores(db, id)).current };
 }
 
 export async function onRequestGet({ params, env }) {

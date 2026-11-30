@@ -219,6 +219,74 @@ async function main() {
   r = await anon("/api/shortlist");
   check("shortlist needs an account", r.status === 401, r);
 
+  console.log("Matching profile");
+  r = await custodian("/api/me/profile");
+  check("profile starts empty with the choices listed", r.status === 200 && r.data.profile.stage === null && r.data.choices.budget_band.length === 5, r.data);
+  r = await custodian("/api/me/profile", { method: "POST", body: { stage: "first-time", motivations: ["heritage", "love", "love"], budget_band: "1k-5k", curator_note: "sneaky" } });
+  check("custodian saves answers (duplicates dropped)", r.status === 200 && r.data.profile.stage === "first-time" && r.data.profile.motivations.length === 2, r.data);
+  r = await custodian("/api/me/profile", { method: "POST", body: { stage: "beginner" } });
+  check("unknown stage refused", r.status === 400, r);
+  r = await admin(`/admin/api/members/${member?.id}/profile`);
+  check("curator sees the answers, and the custodian couldn't write a curator note", r.data.profile?.set_by === "custodian" && r.data.profile?.curator_note === null, r.data);
+  r = await admin(`/admin/api/members/${member?.id}/profile`, { method: "POST", body: { budget_band: "5k-20k", curator_note: "Met at the Srinagar dinner" } });
+  check("curator corrects the budget after a call", r.data.profile?.budget_band === "5k-20k" && r.data.profile?.set_by === "curator" && r.data.profile?.stage === "first-time", r.data);
+  r = await custodian("/api/me/profile", { method: "POST", body: { motivations: ["gift"] } });
+  r = await admin(`/admin/api/members/${member?.id}/profile`);
+  check("custodian's later answers keep the curator's note", r.data.profile?.curator_note === "Met at the Srinagar dinner" && r.data.profile?.motivations[0] === "gift", r.data);
+  r = await admin(`/admin/api/members/${member?.id}/profile`, { method: "POST", body: { curator_note: null } });
+  check("curator can clear the note", r.data.profile?.curator_note === null, r.data);
+  r = await custodian("/api/me/profile");
+  check("custodian never sees the curator's note", r.status === 200 && !("curator_note" in r.data.profile), r.data);
+
+  console.log("Selected by Raheel");
+  r = await admin(`/admin/api/members/${member?.id}/picks`, { method: "POST", body: { work_id: "w_nope" } });
+  check("only gallery works can be picked", r.status === 404, r);
+  r = await admin(`/admin/api/members/${member?.id}/picks`, { method: "POST", body: { work_id: work?.id, note: "Because you love the lake" } });
+  check("curator picks a work for a custodian", r.status === 200 && r.data.picks.length === 1, r.data);
+  r = await custodian("/api/picks");
+  check("custodian sees the pick with its reason", r.data.works?.[0]?.reason === "Because you love the lake", r.data);
+  r = await anon("/api/picks");
+  check("picks need an account", r.status === 401, r);
+
+  console.log("Artist tiers (internal)");
+  r = await admin(`/admin/api/artists/${artistRow?.id}/score`, { method: "POST", body: { rubric: { exhibitions: 4 } } });
+  check("rubric lines must be 0 to 3", r.status === 400, r);
+  const rubric = { exhibitions: 2, sales: 1, price: 1, recognition: 2, critical: 1, collections: 1, representation: 2 };
+  r = await admin(`/admin/api/artists/${artistRow?.id}/score`, { method: "POST", body: { rubric } });
+  check("score 10 → developing", r.data.current?.score === 10 && r.data.current?.tier === "developing" && !r.data.current?.overridden, r.data);
+  r = await admin(`/admin/api/artists/${artistRow?.id}/score`, { method: "POST", body: { rubric, tier: "emerging", rising: true, note: "First solo next year" } });
+  check("curator override is kept with history", r.data.current?.tier === "emerging" && r.data.current?.overridden && r.data.history.length === 2, r.data);
+  r = await custodian(`/api/artists/${slug}`);
+  check("tier never appears on the public page", r.status === 200 && !JSON.stringify(r.data).includes("emerging"), r.data);
+
+  console.log("Artist portrait");
+  const pf = new FormData();
+  pf.append("photo", new Blob([PNG], { type: "image/png" }), "me.png");
+  r = await admin(`/admin/api/artists/${artistRow?.id}/portrait`, { method: "POST", form: pf });
+  check("curator uploads a portrait", r.status === 200 && /^\/media\/ph_/.test(r.data.portrait || ""), r);
+  const portrait = r.data.portrait;
+  if (portrait) {
+    const img = await fetch(BASE + portrait);
+    check("portrait is served on a published page", img.status === 200 && img.headers.get("content-type") === "image/png", img.status);
+  }
+  r = await custodian(`/api/artists/${slug}`);
+  check("public page shows the portrait", r.data.artist?.portrait === portrait, r.data.artist);
+  const bad = new FormData();
+  bad.append("photo", new Blob(["hello"], { type: "text/plain" }), "x.txt");
+  r = await admin(`/admin/api/artists/${artistRow?.id}/portrait`, { method: "POST", form: bad });
+  check("non-image portrait refused", r.status === 400, r);
+
+  console.log("Settings and activity log");
+  r = await admin("/admin/api/settings", { method: "POST", body: { residency_bps: 200 } });
+  check("residency share can't go below 2.5%", r.status === 400, r);
+  r = await admin("/admin/api/settings", { method: "POST", body: { residency_bps: 300 } });
+  check("residency share can rise", r.status === 200 && r.data.settings.some((x) => x.key === "residency_bps" && x.value === "300"), r.data);
+  await admin("/admin/api/settings", { method: "POST", body: { residency_bps: 250 } });
+  r = await admin("/admin/api/events?action=artist:&limit=2");
+  check("activity log filters and pages", r.status === 200 && r.data.events.length === 2 && r.data.events.every((e) => e.action.startsWith("artist:")) && r.data.next, r.data);
+  r = await admin(`/admin/api/events?action=artist:&limit=2&before=${r.data.next}`);
+  check("next page continues older", r.status === 200 && r.data.events.length >= 1, r.data);
+
   console.log("Preview stage");
   await admin("/admin/api/settings", { method: "POST", body: { launch_stage: "preview" } });
   r = await anon(`/api/artists/${slug}`);
@@ -241,6 +309,8 @@ async function main() {
   r = await admin("/admin/api/members");
   const member2 = (r.data.members || []).find((m) => m.email === email2);
   await admin(`/admin/api/members/${member2?.id}`, { method: "POST", body: { status: "approved", notify: false } });
+  r = await second("/api/picks");
+  check("picks are private to each custodian", r.status === 200 && r.data.works.length === 0, r.data);
 
   r = await anon("/api/checkout", { method: "POST", body: { work_id: work?.id, address: INDIA } });
   check("checkout needs an account", r.status === 401, r);

@@ -7,7 +7,7 @@
 //   refund { note? }          paid/shipped/delivered → refunded; the work leaves the gallery (back to approved)
 //   note { admin_note }
 import { now, json, fail, text, logEvent } from "../../../_lib/util.js";
-import { markPaid, cancelOrder } from "../../../_lib/checkout.js";
+import { markPaid, cancelOrder, releaseExpiredHolds, notifyPaid, notifyShipped } from "../../../_lib/checkout.js";
 
 async function load(db, id) {
   const order = await db.prepare("SELECT * FROM orders WHERE id = ?").bind(id).first();
@@ -19,15 +19,17 @@ async function load(db, id) {
 }
 
 export async function onRequestGet({ params, env }) {
+  await releaseExpiredHolds(env.DB);
   const data = await load(env.DB, String(params.id));
   return data ? json(data) : fail("Not found", 404);
 }
 
 const WORK_STATUS = { shipped: "shipped", delivered: "delivered", refunded: "approved" };
 
-export async function onRequestPost({ params, request, env, data: ctx }) {
+export async function onRequestPost({ params, request, env, data: ctx, waitUntil }) {
   const db = env.DB;
   const id = String(params.id);
+  await releaseExpiredHolds(db);
   const order = await db.prepare("SELECT * FROM orders WHERE id = ?").bind(id).first();
   if (!order) return fail("Not found", 404);
   let b;
@@ -50,7 +52,8 @@ export async function onRequestPost({ params, request, env, data: ctx }) {
   switch (b.action) {
     case "mark_paid": {
       if (order.status !== "pending_payment") return fail(`This order is already ${order.status.replace("_", " ")}.`, 409);
-      await markPaid(env, order, { provider: "manual", ref: text(b.reference, 120), amount: order.total_usd, test: Boolean(order.test_mode), actor });
+      const res = await markPaid(env, order, { provider: "manual", ref: text(b.reference, 120), amount: order.total_usd, test: Boolean(order.test_mode), actor });
+      if (res.ok && !res.duplicate) waitUntil(notifyPaid(env, order.id));
       break;
     }
     case "cancel": {
@@ -60,6 +63,7 @@ export async function onRequestPost({ params, request, env, data: ctx }) {
     }
     case "ship":
       err = await move(["paid"], "shipped", ", shipped_at = ?, tracking = ?", [t, text(b.tracking, 200)]);
+      if (!err && b.notify !== false) waitUntil(notifyShipped(env, id));
       break;
     case "deliver":
       err = await move(["shipped"], "delivered", ", delivered_at = ?", [t]);

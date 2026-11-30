@@ -1,8 +1,7 @@
 // POST /api/orders/:id/cancel — the custodian lets go of a pending order; the work goes back on sale.
 import { json, fail } from "../../../_lib/util.js";
 import { sameOrigin } from "../../../_lib/auth.js";
-import { cancelOrder, orderView } from "../../../_lib/checkout.js";
-import { ownOrder } from "../_order.js";
+import { cancelOrder, orderView, ownOrder } from "../../../_lib/checkout.js";
 
 export async function onRequestPost({ params, request, env }) {
   if (!sameOrigin(request)) return fail("Forbidden", 403);

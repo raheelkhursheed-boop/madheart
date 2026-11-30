@@ -67,7 +67,25 @@ const PNG = Uint8Array.from(atob(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 ), (ch) => ch.charCodeAt(0));
 
+// Reads the emails printed to the wrangler log, for one address.
+async function emailsTo(address, needle) {
+  for (let i = 0; i < 40; i++) {
+    const log = readFileSync(LOG, "utf8");
+    const parts = log.split("[email not sent: no RESEND_API_KEY]").filter((p) => p.includes(`To: ${address}`));
+    if (parts.some((p) => p.includes(needle))) return true;
+    await sleep(250);
+  }
+  return false;
+}
+
 async function main() {
+  console.log("Payment switch (unit)");
+  const { paymentProvider } = await import("../functions/_lib/payments.js");
+  check("silkroute.art at the private stage: buying closed", paymentProvider({}, "private") === null);
+  check("previews at the private stage: test payments", paymentProvider({ TEST_PAYMENTS: "1" }, "private")?.test === true);
+  check("preview stage without a provider: buying closed", paymentProvider({ TEST_PAYMENTS: "1" }, "preview") === null);
+  check("unknown provider name is ignored", paymentProvider({ PAYMENT_PROVIDER: "toString" }, "public") === null);
+
   const anon = client();
   const admin = client(); // localhost + ADMIN_DEV_EMAIL stands in for Cloudflare Access
   const run = Date.now().toString(36);
@@ -208,6 +226,10 @@ async function main() {
     r.status === 200 && r.data.prices_shown === false && r.data.works[0] && !("price_usd" in r.data.works[0]), r.data);
   r = await anon("/api/works");
   check("preview: gallery still closed to signed-out visitors", r.status === 401, r);
+  r = await custodian("/api/stage");
+  check("preview: no live payment provider yet, so no buying", r.data.buy === false && r.data.gallery === true, r.data);
+  r = await custodian("/api/checkout", { method: "POST", body: { work_id: work?.id, address: { name: "A", line1: "B", city: "C", country: "India" } } });
+  check("preview: checkout says buying opens soon", r.status === 503, r);
   await admin("/admin/api/settings", { method: "POST", body: { launch_stage: "private" } });
 
   console.log("Checkout");
@@ -245,6 +267,8 @@ async function main() {
   check("international shipping is added", r.status === 201 && order2?.total_usd === 2120, r);
   r = await second(`/api/orders/${order2?.id}/pay`, { method: "POST" });
   check("test payment marks the order paid", r.status === 200 && r.data.order.status === "paid" && r.data.order.test === true, r);
+  check("custodian gets a receipt", await emailsTo(email2, `[Test] Your SilkRoute order ${order2?.number}`));
+  check("curator is told the work found its custodian", await emailsTo("curator@test.local", `(${order2?.number})`));
   r = await second(`/api/orders/${order2?.id}/pay`, { method: "POST" });
   check("paying twice is refused", r.status === 409, r);
   r = await custodian(`/api/works/${work?.id}`);
@@ -261,6 +285,7 @@ async function main() {
   check("can't deliver before shipping", r.status === 409, r);
   r = await admin(`/admin/api/orders/${order2?.id}`, { method: "POST", body: { action: "ship", tracking: "DHL 123" } });
   check("admin ships with tracking", r.status === 200 && r.data.order.status === "shipped" && r.data.order.tracking === "DHL 123", r.data);
+  check("custodian is told it shipped, with tracking", await emailsTo(email2, "Tracking: DHL 123"));
   r = await admin(`/admin/api/orders/${order2?.id}`, { method: "POST", body: { action: "deliver" } });
   check("admin marks delivered", r.status === 200 && r.data.order.status === "delivered", r.data);
   r = await admin("/admin/api/orders?status=delivered");

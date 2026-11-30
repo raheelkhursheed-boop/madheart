@@ -20,3 +20,13 @@ Apply to the preview database freely; apply to production only with Raheel's OK:
 ## Launch stage
 `settings.launch_stage` = private | preview | public. Rules live in `functions/_lib/stage.js`;
 the admin desk changes it through `POST /admin/api/settings`.
+
+## Checkout
+`functions/_lib/checkout.js`: a checkout moves a work from `published` to `held` (that update is the lock),
+opens a `pending_payment` order and a 30-minute hold. Reads treat a run-out hold as on sale (`LIVE_STATUS`),
+so they never write; the next checkout, order view or admin action tidies it (order → `expired`).
+Each order item stores the price, shipping and the split (artist 70%, residency 2.5%, from `settings`).
+
+Payments: `functions/_lib/payments.js`. `TEST_PAYMENTS = "1"` (previews and local tests only) lets test orders
+be confirmed without money at the private stage. On silkroute.art buying stays closed until the preview stage
+and a live provider (`PAYMENT_PROVIDER` + an entry in `LIVE_PROVIDERS`, webhook at `/api/webhooks/<provider>`).

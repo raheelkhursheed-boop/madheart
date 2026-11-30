@@ -4,8 +4,14 @@
 export const ON_GALLERY = ["published", "held", "sold", "shipped", "delivered"];
 const IN_LIST = ON_GALLERY.map((s) => `'${s}'`).join(",");
 
+// A work whose checkout hold has run out counts as on sale again, even before the next checkout
+// tidies the hold away. Reads never have to write, so they stay cheap and cacheable.
+export const LIVE_STATUS = `CASE WHEN w.status = 'held' AND NOT EXISTS (
+    SELECT 1 FROM holds h WHERE h.work_id = w.id AND h.released_at IS NULL
+      AND h.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) THEN 'published' ELSE w.status END`;
+
 export const WORK_COLUMNS = `w.id, w.title, w.year, w.medium, w.height_cm, w.width_cm, w.depth_cm, w.framed,
-  w.description, w.price_usd, w.ship_india_usd, w.ship_intl_usd, w.status, w.published_at,
+  w.description, w.price_usd, w.ship_india_usd, w.ship_intl_usd, ${LIVE_STATUS} AS status, w.published_at,
   a.name AS artist_name, a.slug AS artist_slug, a.city AS artist_city, a.country AS artist_country,
   a.profile_status AS artist_profile,
   (SELECT p.id FROM photos p WHERE p.work_id = w.id ORDER BY p.position LIMIT 1) AS cover_id`;

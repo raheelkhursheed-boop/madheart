@@ -4,9 +4,8 @@
 // Visible to whoever may see the gallery at the current launch stage.
 import { json, fail, int, text } from "../_lib/util.js";
 import { currentMember } from "../_lib/auth.js";
-import { releaseExpiredHolds } from "../_lib/checkout.js";
 import { launchStage, canSeeGallery } from "../_lib/stage.js";
-import { publicWork, WORK_COLUMNS, ON_GALLERY_SQL } from "../_lib/catalogue.js";
+import { publicWork, WORK_COLUMNS, ON_GALLERY_SQL, LIVE_STATUS } from "../_lib/catalogue.js";
 
 const SORTS = {
   curated: "w.sort, w.published_at DESC",
@@ -18,7 +17,6 @@ const SORTS = {
 export async function onRequestGet({ request, env }) {
   const m = await currentMember(request, env);
   const stage = await launchStage(env);
-  await releaseExpiredHolds(env.DB);
   if (!canSeeGallery(stage, m)) return fail(m ? "The gallery opens to you once your place is confirmed." : "Not signed in", m ? 403 : 401);
 
   const q = new URL(request.url).searchParams;
@@ -26,7 +24,7 @@ export async function onRequestGet({ request, env }) {
   const args = [];
   const artist = text(q.get("artist"), 80);
   if (artist) { where.push("a.slug = ? AND a.profile_status = 'published'"); args.push(artist.toLowerCase()); }
-  if (q.get("available") === "1") where.push("w.status = 'published'");
+  if (q.get("available") === "1") where.push(`${LIVE_STATUS} = 'published'`);
   const min = int(q.get("min"));
   if (min != null) { where.push("w.price_usd >= ?"); args.push(min); }
   const max = int(q.get("max"));

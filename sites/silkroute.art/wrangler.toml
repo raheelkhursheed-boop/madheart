@@ -53,3 +53,5 @@ migrations_dir = "migrations"
 [env.preview.vars]
 ACCESS_TEAM_DOMAIN = ""
 LAUNCH_STAGE = "private"
+# Previews may confirm test orders without money. Never set this at the top level (silkroute.art).
+TEST_PAYMENTS = "1"

@@ -1,7 +1,6 @@
 // GET /api/orders/:id → { order }
 import { json } from "../../_lib/util.js";
-import { orderView } from "../../_lib/checkout.js";
-import { ownOrder } from "./_order.js";
+import { orderView, ownOrder } from "../../_lib/checkout.js";
 
 export async function onRequestGet({ params, request, env }) {
   const { order, error } = await ownOrder(request, env, params.id);

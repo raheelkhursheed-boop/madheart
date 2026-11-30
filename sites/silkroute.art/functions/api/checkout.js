@@ -14,7 +14,7 @@ export async function onRequestPost({ request, env }) {
   const stage = await launchStage(env);
   if (!canBuy(stage, m)) return fail("Buying opens to you once your place is confirmed.", 403);
   const provider = paymentProvider(env, stage);
-  if (!provider) return fail("Payments aren't switched on yet. Please try again soon.", 503);
+  if (!provider) return fail("Buying online opens soon. Please check back.", 503);
 
   let b;
   try { b = await request.json(); } catch { return fail("Please try again."); }

@@ -1,5 +1,7 @@
 // Checkout: holds, orders and payment bookkeeping. Route handlers stay thin and call these.
-import { now, newId, logEvent } from "./util.js";
+import { now, newId, logEvent, fail } from "./util.js";
+import { currentMember } from "./auth.js";
+import { sendEmail, SIGN_OFF } from "./email.js";
 
 export const HOLD_MINUTES = 30;
 export const MAX_OPEN_HOLDS = 3; // per custodian
@@ -102,13 +104,19 @@ export async function markPaid(env, order, { provider, ref, amount, test, actor 
     return { ok: false, late: true };
   }
   const items = (await db.prepare("SELECT work_id FROM order_items WHERE order_id = ?").bind(order.id).all()).results;
-  await db.batch([
+  try {
+    await db.batch([
     payment.bind(newId("pay"), order.id, provider, ref || null, amount, test ? 1 : 0, null, t, t),
     db.prepare("UPDATE orders SET status = 'paid', payment_provider = ?, payment_ref = ?, paid_at = ?, updated_at = ? WHERE id = ?")
       .bind(provider, ref || null, t, t, order.id),
     ...items.map((i) => db.prepare("UPDATE works SET status = 'sold', updated_at = ? WHERE id = ?").bind(t, i.work_id)),
     db.prepare("UPDATE holds SET released_at = ?, release_reason = 'paid' WHERE order_id = ? AND released_at IS NULL").bind(t, order.id),
-  ]);
+    ]);
+  } catch (e) {
+    // The same provider reference arriving twice at once: the unique index lets only one through.
+    if (ref && /UNIQUE/i.test(String(e?.message))) return { ok: true, duplicate: true };
+    throw e;
+  }
   for (const i of items) await logEvent(db, i.work_id, "sold", { order: order.number, provider, test: Boolean(test) }, actor);
   return { ok: true };
 }
@@ -149,4 +157,83 @@ export async function orderView(db, order) {
     items: items.map((i) => ({ work_id: i.work_id, title: i.title, artist: i.artist_name, price_usd: i.price_usd,
       shipping_usd: i.shipping_usd, cover: i.cover_id ? `/media/${i.cover_id}` : null })),
   };
+}
+
+// The signed-in custodian's own order, for the /api/orders/:id routes.
+// → { m, order } or { error: Response }. Tidies run-out holds first so the status is current.
+export async function ownOrder(request, env, id) {
+  const m = await currentMember(request, env);
+  if (!m) return { error: fail("Not signed in", 401) };
+  await releaseExpiredHolds(env.DB);
+  const order = await env.DB.prepare("SELECT * FROM orders WHERE id = ? AND member_id = ?").bind(String(id || ""), m.id).first();
+  if (!order) return { error: fail("Not found", 404) };
+  return { m, order };
+}
+
+const usd = (n) => `US$${Number(n).toLocaleString("en-US")}`;
+
+async function orderEmailFacts(db, orderId) {
+  const order = await db.prepare(
+    "SELECT o.*, m.email, m.name AS member_name FROM orders o JOIN members m ON m.id = o.member_id WHERE o.id = ?"
+  ).bind(orderId).first();
+  const items = (await db.prepare(
+    "SELECT i.title, a.name AS artist FROM order_items i JOIN artists a ON a.id = i.artist_id WHERE i.order_id = ?"
+  ).bind(orderId).all()).results;
+  const works = items.map((i) => `"${i.title}" by ${i.artist}`).join(", ");
+  return { order, works, test: order.test_mode ? "[Test] " : "" };
+}
+
+// Emails the custodian a receipt and tells the curator. Never throws: a failed email must not undo a sale.
+export async function notifyPaid(env, orderId) {
+  try {
+    const { order, works, test } = await orderEmailFacts(env.DB, orderId);
+    await sendEmail(env, {
+      to: order.email,
+      subject: `${test}Your SilkRoute order ${order.number}`,
+      text: `${order.member_name ? `Dear ${order.member_name},` : "Hello,"}
+
+Thank you. ${works} will soon be in your care.
+
+Order ${order.number}
+Total ${usd(order.total_usd)}, including ${usd(order.shipping_usd)} shipping to ${order.ship_country}.
+
+We will write again when it ships, with tracking. You can see your order at https://silkroute.art/account
+
+${SIGN_OFF}`,
+    });
+    if (env.NOTIFY_EMAIL) {
+      await sendEmail(env, {
+        to: env.NOTIFY_EMAIL,
+        reply_to: order.email,
+        subject: `${test}Sold: ${works} (${order.number})`,
+        text: `${works} has found its custodian: ${order.member_name || order.email} (${order.email}).
+Total ${usd(order.total_usd)} (${usd(order.subtotal_usd)} + ${usd(order.shipping_usd)} shipping to ${order.ship_city}, ${order.ship_country}).
+Paid via ${order.payment_provider}${order.payment_ref ? `, reference ${order.payment_ref}` : ""}.
+
+Ship it from https://silkroute.art/admin
+
+${SIGN_OFF}`,
+      });
+    }
+  } catch (e) {
+    console.error("order email failed", e);
+  }
+}
+
+export async function notifyShipped(env, orderId) {
+  try {
+    const { order, works, test } = await orderEmailFacts(env.DB, orderId);
+    const tracking = order.tracking ? `\n\nTracking: ${order.tracking}` : "";
+    await sendEmail(env, {
+      to: order.email,
+      subject: `${test}Your SilkRoute order ${order.number} is on its way`,
+      text: `${order.member_name ? `Dear ${order.member_name},` : "Hello,"}
+
+${works} has left us and is on its way to you.${tracking}
+
+${SIGN_OFF}`,
+    });
+  } catch (e) {
+    console.error("shipping email failed", e);
+  }
 }

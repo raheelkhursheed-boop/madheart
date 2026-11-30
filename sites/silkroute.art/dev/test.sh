@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# End-to-end test of the silkroute.art back end on a throwaway local database.
+# Never touches Cloudflare: wrangler runs D1 and KV in a temp folder on this machine.
+#   bash sites/silkroute.art/dev/test.sh
+set -euo pipefail
+SITE="$(cd "$(dirname "$0")/.." && pwd)"
+STATE="$(mktemp -d)"
+LOG="$STATE/wrangler.log"
+PORT="${PORT:-8799}"
+WRANGLER="npx --yes wrangler@4"
+cd "$SITE"
+
+$WRANGLER d1 migrations apply silkroute-catalog --local --persist-to "$STATE" >"$STATE/migrate.log" 2>&1 \
+  || { cat "$STATE/migrate.log"; exit 1; }
+
+$WRANGLER pages dev . --port "$PORT" --persist-to "$STATE" \
+  --binding ADMIN_DEV_EMAIL=admin@test.local --binding AUTH_SECRET=test-secret >"$LOG" 2>&1 &
+PID=$!
+trap 'kill $PID 2>/dev/null || true; rm -rf "$STATE"' EXIT
+
+for _ in $(seq 1 60); do
+  curl -sf "http://localhost:$PORT/api/stage" >/dev/null 2>&1 && break
+  sleep 1
+done
+
+BASE="http://localhost:$PORT" LOG="$LOG" node "$SITE/dev/e2e.mjs"

@@ -1,11 +1,15 @@
-// The private gallery: GET /api/gallery. Approved custodians only.
+// The gallery: GET /api/gallery. Approved custodians only, or everyone at the public launch stage.
 import { json, fail } from "../_lib/util.js";
 import { currentMember } from "../_lib/auth.js";
+import { launchStage, canSeeGallery } from "../_lib/stage.js";
 
 export async function onRequestGet({ request, env }) {
   const m = await currentMember(request, env);
-  if (!m) return fail("Not signed in", 401);
-  if (m.status !== "approved") return fail("The gallery opens to you once your place is confirmed.", 403);
+  const stage = await launchStage(env);
+  if (!canSeeGallery(stage, m)) {
+    if (!m) return fail("Not signed in", 401);
+    return fail("The gallery opens to you once your place is confirmed.", 403);
+  }
   const works = (await env.DB.prepare(
     `SELECT w.id, w.title, w.year, w.medium, w.height_cm, w.width_cm, w.depth_cm, w.framed, w.description,
             w.price_usd, w.ship_india_usd, w.ship_intl_usd, w.status,

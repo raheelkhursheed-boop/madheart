@@ -18,10 +18,10 @@ fi
 $WRANGLER d1 migrations apply silkroute-catalog --local --persist-to "$STATE" >"$STATE/migrate.log" 2>&1 \
   || { cat "$STATE/migrate.log"; exit 1; }
 
-$WRANGLER pages dev . --port "$PORT" --persist-to "$STATE" \
+setsid $WRANGLER pages dev . --port "$PORT" --persist-to "$STATE" \
   --binding ADMIN_DEV_EMAIL=admin@test.local --binding AUTH_SECRET=test-secret --binding TEST_PAYMENTS=1 --binding NOTIFY_EMAIL=curator@test.local >"$LOG" 2>&1 &
 PID=$!
-trap 'kill $PID 2>/dev/null || true; rm -rf "$STATE"' EXIT
+trap 'kill -- -$PID 2>/dev/null || true; rm -rf "$STATE"' EXIT
 
 for _ in $(seq 1 60); do
   curl -sf "http://localhost:$PORT/api/stage" >/dev/null 2>&1 && break

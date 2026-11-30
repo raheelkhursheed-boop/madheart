@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env }) {
   if (recent.n >= MAX_CODES_PER_HOUR) return fail("Too many codes for this address. Please wait an hour and try again.", 429);
 
   let member = await env.DB.prepare("SELECT id, status FROM members WHERE email = ?").bind(email).first();
-  const artist = await env.DB.prepare("SELECT id FROM artists WHERE lower(email) = ?").bind(email).first();
+  const artist = await env.DB.prepare("SELECT id FROM artists WHERE email = ?").bind(email).first();
 
   if (!member && mode === "join") {
     const interest = INTERESTS.includes(body.interest) ? body.interest : null;

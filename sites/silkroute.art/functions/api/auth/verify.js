@@ -1,6 +1,6 @@
 // Step 2: POST /api/auth/verify { email, code } → sets the session cookie.
 import { now, newId, json, fail } from "../../_lib/util.js";
-import { normEmail, codeHash, createSession, sameOrigin, MAX_CODE_TRIES } from "../../_lib/auth.js";
+import { normEmail, codeHash, createSession, tidyAuthTables, sameOrigin, MAX_CODE_TRIES } from "../../_lib/auth.js";
 import { sendEmail, SIGN_OFF } from "../../_lib/email.js";
 
 export async function onRequestPost({ request, env, waitUntil }) {
@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   let member = await env.DB.prepare("SELECT * FROM members WHERE email = ?").bind(email).first();
   if (!member) {
     // An artist signing in for the first time.
-    const artist = await env.DB.prepare("SELECT name, country FROM artists WHERE lower(email) = ?").bind(email).first();
+    const artist = await env.DB.prepare("SELECT name, country FROM artists WHERE email = ?").bind(email).first();
     if (!artist) return fail("Please ask for a new code.", 400);
     member = { id: newId("m"), status: "waitlist", verified_at: null };
     await env.DB.prepare(
@@ -61,6 +61,7 @@ ${SIGN_OFF}`,
   }
 
   const cookie = await createSession(env, member.id);
+  waitUntil(tidyAuthTables(env).catch((e) => console.error("tidy failed", e)));
   return json({ ok: true, next: "/account" }, 200, { "set-cookie": cookie });
 }
 

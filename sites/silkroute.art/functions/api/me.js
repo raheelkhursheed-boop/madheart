@@ -6,7 +6,7 @@ import { currentMember, sameOrigin, STATUS_FOR_MEMBER } from "../_lib/auth.js";
 const INTERESTS = ["first-work", "a-few", "collector"];
 
 async function view(env, m) {
-  const artist = await env.DB.prepare("SELECT name, token FROM artists WHERE lower(email) = ?").bind(m.email).first();
+  const artist = await env.DB.prepare("SELECT name, token FROM artists WHERE email = ?").bind(m.email).first();
   let works = [];
   if (artist) {
     works = (await env.DB.prepare(

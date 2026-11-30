@@ -9,203 +9,183 @@
 <meta property="og:description" content="An open, privacy-first platform that matches volunteers and partner organisations to people in a disaster. Join the roster.">
 <meta property="og:url" content="https://secondresponder.ai/">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#0C1420">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <style>
-/* Hero: the road so far is the cover */
-.hero{position:relative;background:var(--night);color:var(--ivory);overflow:hidden}
-.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 85% 70%,rgba(240,138,92,.14),transparent 70%),radial-gradient(60% 70% at 0% 0%,rgba(60,90,140,.22),transparent 70%);pointer-events:none}
-.hero .map{position:relative;z-index:1;padding:clamp(100px,11vw,150px) clamp(0px,2vw,40px) 8px}
-.hero .map svg{display:block;width:100%;height:auto;overflow:visible}
-.grat{stroke:rgba(241,238,231,.07);stroke-width:1;fill:none}
-.path{fill:none;stroke:var(--flare-lt);stroke-width:1.6;stroke-linecap:round}
-.path-glow{fill:none;stroke:rgba(240,138,92,.22);stroke-width:7;stroke-linecap:round;filter:blur(3px)}
-.stop circle{fill:var(--night);stroke:var(--ivory);stroke-width:1.2}
-.stop.now circle{fill:var(--flare-lt);stroke:var(--flare-lt)}
-.stop .ring{fill:none!important;stroke:var(--flare-lt)!important;stroke-width:1!important;opacity:.6}
-.stop text{font:400 10.5px var(--sans);letter-spacing:.12em;fill:rgba(241,238,231,.5);text-transform:uppercase}
-.stop text.name{font:400 20px var(--serif);letter-spacing:0;fill:var(--ivory);text-transform:none}
+/* Hero: the promise on the left, how a single call moves through the system on the right */
+.hero{padding:clamp(48px,6vw,96px) 0 clamp(56px,6vw,96px);border-bottom:1px solid var(--rule);background:linear-gradient(180deg,#fff 0%,var(--paper) 100%)}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,5vw,72px);align-items:center}
+.hero h1{font-size:clamp(44px,6vw,80px);line-height:1.02;letter-spacing:-.035em;font-weight:800;margin-top:18px}
+.hero .lede{margin-top:22px;font-size:clamp(18px,1.5vw,21px);line-height:1.55;color:var(--ink-2);max-width:40ch}
+.acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.where{margin-top:26px;font:400 13px/1.4 var(--mono);color:var(--ink-3)}
+.where b{color:var(--ink);font-weight:500}
+@media (max-width:960px){.hero .wrap{grid-template-columns:1fr}}
+
+/* The dispatch card */
+.ticket{background:#fff;border:1px solid var(--rule);border-radius:18px;box-shadow:0 24px 48px -28px rgba(10,27,51,.35);overflow:hidden}
+.ticket header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--rule);font:500 12.5px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.ticket header b{color:var(--ink);font-weight:500}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--alert)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--alert)}
+.ticket .need{padding:20px 20px 6px}
+.ticket .need p{font-size:19px;font-weight:650;letter-spacing:-.01em;line-height:1.35}
+.ticket .need span{display:block;margin-top:6px;font:400 13px/1.4 var(--mono);color:var(--ink-3)}
+.steps{list-style:none;margin:0;padding:12px 20px 20px;display:grid}
+.steps li{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px dashed var(--rule)}
+.steps li:first-child{border-top:0}
+.dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent-bg);color:var(--accent);margin-top:1px}
+.dot svg{width:12px;height:12px}
+.steps li.done .dot{background:var(--ok-bg);color:var(--ok)}
+.steps b{display:block;font-size:15.5px;font-weight:650}
+.steps small{display:block;font-size:14px;color:var(--ink-2);line-height:1.45}
+.steps time{font:400 12.5px/1.6 var(--mono);color:var(--ink-3);white-space:nowrap}
+.ticket footer{background:var(--paper);border-top:1px solid var(--rule);padding:12px 20px;font:400 12px/1.4 var(--mono);color:var(--ink-3)}
 @media (prefers-reduced-motion:no-preference){
-  .path,.path-glow{stroke-dasharray:1100;stroke-dashoffset:1100;animation:draw 3.2s cubic-bezier(.6,.1,.2,1) .3s forwards}
-  @keyframes draw{to{stroke-dashoffset:0}}
-  .stop{opacity:0;animation:fade .8s ease forwards}
-  @keyframes fade{to{opacity:1}}
-  .stop.now .ring{transform-origin:center;transform-box:fill-box;animation:pulse 2.6s ease-out 3.4s infinite}
-  @keyframes pulse{from{transform:scale(1);opacity:.7}to{transform:scale(3.4);opacity:0}}
+  .steps li{opacity:0;animation:in .5s ease forwards}
+  .steps li:nth-child(1){animation-delay:.3s}.steps li:nth-child(2){animation-delay:.9s}.steps li:nth-child(3){animation-delay:1.5s}.steps li:nth-child(4){animation-delay:2.1s}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .live::before{animation:blink 1.6s ease-in-out infinite}
+  @keyframes blink{50%{opacity:.25}}
 }
-.legend{position:relative;z-index:2;border-bottom:1px solid var(--hair)}
-.legend .wrap{display:flex;justify-content:center;padding-block:clamp(14px,2vw,26px) clamp(30px,3.4vw,48px)}
-.motto{display:flex;align-items:center;justify-content:center;gap:clamp(14px,2vw,26px);width:100%;text-align:center}
-.motto i{font-family:var(--serif);font-style:italic;font-weight:300;font-size:clamp(20px,2.2vw,32px);line-height:1.2;color:var(--ivory)}
-.motto b{font-weight:400;color:var(--flare-lt)}
-.motto .rule{flex:0 1 clamp(28px,8vw,120px);height:1px;background:linear-gradient(90deg,transparent,var(--flare-lt))}
-.motto .rule:last-child{background:linear-gradient(90deg,var(--flare-lt),transparent)}
-.hero .copy{position:relative;z-index:2;padding-block:clamp(56px,6vw,96px) clamp(64px,7vw,110px)}
-.hero h1{font-size:clamp(50px,7.4vw,124px);line-height:.96;letter-spacing:-.035em;font-weight:300;max-width:11ch}
-.hero h1 em{font-style:italic;color:var(--flare-lt)}
-.hero .lede{margin-top:clamp(24px,2.6vw,34px);font-family:var(--serif);font-size:clamp(19px,1.6vw,23px);line-height:1.45;color:var(--ivory-2);max-width:38ch}
-.pair{display:grid;gap:12px;width:min(100%,460px);margin-top:clamp(30px,3.2vw,44px)}
-.duo{width:100%;height:60px;justify-content:center;gap:12px;padding:0 22px;border:1px solid var(--flare-lt)!important}
-.duo-a{background:var(--flare-lt);color:var(--night)}
-.duo-b{background:transparent;color:var(--flare-lt)}
-.duo-a:hover{background:transparent!important;color:var(--flare-lt)!important}
-.duo-b:hover{background:var(--flare-lt)!important;color:var(--night)!important}
-.duo .who{font-family:var(--serif);font-style:italic;font-weight:400;font-size:19px;letter-spacing:0;text-transform:none}
-.duo .sep{width:18px;height:1px;background:currentColor;opacity:.55}
-@media (max-width:760px){
-  .hero .map{padding:96px 4px 4px}
-  .stop text:not(.name){display:none}
-  .stop text.name{font-size:30px}
-}
-@media (max-width:420px){.duo{gap:9px;padding:0 14px;letter-spacing:.14em}.duo .sep{width:12px}.duo .who{font-size:17px}}
 
-/* Protocols: a ruled ledger */
-.ledger{border-top:1px solid var(--rule-strong)}
-.row{display:grid;grid-template-columns:minmax(150px,3fr) 4fr 5fr;gap:clamp(20px,3vw,48px);padding:30px 0 32px;border-bottom:1px solid var(--rule);align-items:baseline}
-.row h3{font-size:clamp(28px,2.6vw,38px);letter-spacing:-.02em}
-.row h3 em{font-style:italic;color:var(--flare)}
-.row .calls{font-family:var(--serif);font-size:19px;line-height:1.45;color:var(--ink-2)}
-.tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.tags li{font-size:14px;padding:6px 12px;border:1px solid var(--rule);color:var(--ink-2);background:#FBFAF7}
-.ledger-foot{margin-top:clamp(32px,4vw,52px);display:flex;gap:28px;flex-wrap:wrap;align-items:center}
-.ledger-foot span{font-size:14.5px;color:var(--ink-3)}
-@media (max-width:900px){.row{grid-template-columns:1fr;gap:12px}}
+/* Protocols */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.proto{padding:26px 26px 28px}
+.proto .top-line{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.proto h3{font-size:24px}
+.proto .tag{font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+.proto .calls{color:var(--ink-2);margin-bottom:16px}
+.pills{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.pills li{font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px;background:var(--paper-2);color:var(--ink)}
+.after{margin-top:22px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.after span{font-size:15px;color:var(--ink-3)}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
 
-/* Statement */
-.statement{background:var(--paper-2)}
-.statement blockquote{margin:0 auto;max-width:22ch;text-align:center;font-family:var(--serif);font-weight:300;font-size:clamp(32px,4.4vw,64px);line-height:1.1;letter-spacing:-.025em;color:var(--ink-3);text-wrap:balance}
-.statement blockquote b{font-weight:400;color:var(--ink)}
-.statement .orn{display:block;width:44px;height:44px;margin:0 auto 40px;color:var(--flare)}
-.statement .small{margin-top:40px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-2)}
-
-/* Founder's note */
-.letter{display:grid;grid-template-columns:5fr 7fr;gap:clamp(32px,6vw,110px);align-items:start}
-.letter aside{position:sticky;top:110px}
-.letter aside h2{font-size:clamp(40px,5.2vw,80px);line-height:.98;letter-spacing:-.03em;margin-top:22px}
-.letter aside h2 em{font-style:italic;color:var(--flare)}
-.sig{margin-top:36px;display:flex;align-items:center;gap:14px}
-.sig .mono{width:52px;height:52px;border:1px solid var(--flare);border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-style:italic;font-size:20px;color:var(--flare)}
-.sig b{display:block;font-family:var(--serif);font-weight:400;font-size:20px;line-height:1.2}
-.sig span{font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3)}
-.sig a:hover b{color:var(--flare)}
-.letter .quote{font-family:var(--serif);font-weight:300;font-size:clamp(27px,2.7vw,40px);line-height:1.24;letter-spacing:-.015em;margin-bottom:30px}
-.letter .body p + p{margin-top:20px}
-.letter .body p:not(.quote){font-size:18px;line-height:1.75;color:var(--ink-2);max-width:60ch}
-.letter .body p.last{font-family:var(--serif);font-style:italic;font-size:clamp(22px,1.9vw,27px);line-height:1.4;color:var(--ink);padding-top:22px;border-top:1px solid var(--rule);margin-top:34px}
-@media (max-width:900px){.letter{grid-template-columns:1fr}.letter aside{position:static}}
+/* Founder's note, on navy */
+.story{background:var(--night);color:#fff}
+.story .wrap{display:grid;grid-template-columns:4fr 7fr;gap:clamp(32px,6vw,96px);align-items:start}
+.story h2{font-size:clamp(32px,3.6vw,48px);margin-top:16px}
+.who{margin-top:28px;display:flex;align-items:center;gap:14px}
+.who .av{width:48px;height:48px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-weight:750;font-size:16px}
+.who b{display:block;font-size:17px}
+.who span{font-size:14px;color:var(--ivory-2)}
+.who:hover b{text-decoration:underline}
+.story blockquote{margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:600;line-height:1.3;letter-spacing:-.015em;padding-left:20px;border-left:3px solid var(--accent-lt)}
+.story .body p{margin-top:18px;font-size:17.5px;line-height:1.7;color:var(--ivory-2);max-width:62ch}
+.story .body p.end{color:#fff;font-weight:600}
+@media (max-width:900px){.story .wrap{grid-template-columns:1fr}}
 
 /* Join */
-.join{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,2.4vw,36px)}
-.panel{border:1px solid var(--rule-strong);padding:clamp(28px,3.4vw,52px);display:flex;flex-direction:column;gap:18px}
-.panel .label{margin-bottom:4px}
-.panel h3{font-size:clamp(32px,3vw,46px);letter-spacing:-.025em}
-.panel p{color:var(--ink-2);max-width:42ch}
-.panel .btn{align-self:flex-start;margin-top:auto}
-.panel .sp{flex:1;min-height:8px}
-.join-note{margin-top:28px;font-size:15px;color:var(--ink-3);max-width:70ch}
-@media (max-width:900px){.join{grid-template-columns:1fr}}
+.joinrow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.jcard{border-radius:20px;padding:clamp(28px,3.4vw,44px);display:flex;flex-direction:column;gap:14px;min-height:300px}
+.jcard.v{background:var(--accent);color:#fff}
+.jcard.p{background:#fff;border:1px solid var(--rule)}
+.jcard .label{color:inherit;opacity:.8}
+.jcard h3{font-size:clamp(28px,2.6vw,36px)}
+.jcard p{max-width:40ch;font-size:17px}
+.jcard.v p{color:#DCE6FF}
+.jcard.p p{color:var(--ink-2)}
+.jcard .btn{margin-top:auto;align-self:flex-start}
+.jcard.v .btn{background:#fff;border-color:#fff;color:var(--accent)}
+.jcard.v .btn:hover{background:var(--night);border-color:var(--night);color:#fff}
+.note{margin-top:18px;font-size:15px;color:var(--ink-3)}
+@media (max-width:860px){.joinrow{grid-template-columns:1fr}}
 
-/* Emergency line */
-.sos{background:var(--night);color:var(--ivory)}
-.sos .wrap{display:flex;gap:16px;align-items:center;justify-content:center;padding-block:22px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase}
-.sos b{color:var(--flare-lt);font-weight:600}
+/* Emergency strip */
+.sos{background:var(--alert-bg);color:#7A1D11;border-top:1px solid #F3C9C1}
+.sos .wrap{padding-block:14px;text-align:center;font-size:15px;font-weight:600}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="mark" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10.3 10.3a8 8 0 0 0 0 11.4M21.7 10.3a8 8 0 0 1 0 11.4"/><path d="M6 6a14 14 0 0 0 0 20M26 6a14 14 0 0 1 0 20" opacity=".55"/></g><circle cx="16" cy="16" r="3.2" fill="currentColor"/></symbol>
+  <symbol id="mark" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10.3 10.3a8 8 0 0 0 0 11.4M21.7 10.3a8 8 0 0 1 0 11.4"/><path d="M6 6a14 14 0 0 0 0 20M26 6a14 14 0 0 1 0 20" opacity=".5"/></g><circle cx="16" cy="16" r="3.4" fill="currentColor"/></symbol>
+  <symbol id="tick" viewBox="0 0 12 12"><path d="M2 6.5l2.6 2.5L10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ring" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3" fill="currentColor"/></symbol>
 </svg>
 
-<header class="top" id="top-bar">
+<header class="top">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Second Responder home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Second <i>Responder</i></span></a>
+    <a class="brand" href="/" aria-label="Second Responder home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Second Responder</span></a>
     <nav class="main" aria-label="Main"><a href="#how">How it works</a><a href="#protocols">Protocols</a><a href="#story">Why</a><a href="#principles">Principles</a></nav>
     <a class="cta" href="#join">Join</a>
   </div>
 </header>
 
 <main id="main">
-  <section class="hero on-dark" aria-label="Introduction">
-    <div class="map">
-      <svg viewBox="0 0 1000 290" role="img" aria-label="The road so far: Srinagar floods 2014, Kathmandu earthquake 2015, Chennai floods 2015, the pandemic in Delhi, and Second Responder today in Toronto">
-        <g class="grat"><path d="M0 60H1000M0 130H1000M0 200H1000M0 270H1000"/><path d="M125 0V290M250 0V290M375 0V290M500 0V290M625 0V290M750 0V290M875 0V290"/></g>
-        <path class="path-glow" d="M70 205 C106 192 217 122 285 125 C353 128 412 221 480 225 C548 229 618 172 690 150 C762 128 878 102 915 92"/>
-        <path class="path" d="M70 205 C106 192 217 122 285 125 C353 128 412 221 480 225 C548 229 618 172 690 150 C762 128 878 102 915 92"/>
-        <g class="stop" style="animation-delay:.4s"><circle cx="70" cy="205" r="5"/><text class="name" x="70" y="243" text-anchor="middle">Srinagar</text><text x="70" y="262" text-anchor="middle">Floods · 2014</text></g>
-        <g class="stop" style="animation-delay:1.1s"><circle cx="285" cy="125" r="5"/><text class="name" x="285" y="98" text-anchor="middle">Kathmandu</text><text x="285" y="79" text-anchor="middle">Earthquake · 2015</text></g>
-        <g class="stop" style="animation-delay:1.8s"><circle cx="480" cy="225" r="5"/><text class="name" x="480" y="263" text-anchor="middle">Chennai</text><text x="480" y="282" text-anchor="middle">Floods · 2015</text></g>
-        <g class="stop" style="animation-delay:2.5s"><circle cx="690" cy="150" r="5"/><text class="name" x="690" y="123" text-anchor="middle">Delhi</text><text x="690" y="104" text-anchor="middle">Pandemic</text></g>
-        <g class="stop now" style="animation-delay:3.2s"><circle class="ring" cx="915" cy="92" r="7"/><circle cx="915" cy="92" r="6"/><text class="name" x="915" y="132" text-anchor="middle">Toronto</text><text x="915" y="151" text-anchor="middle">Second Responder</text></g>
-      </svg>
-    </div>
-    <div class="legend"><div class="wrap"><p class="motto"><span class="rule" aria-hidden="true"></span><i>In every disaster, <b>help exists</b>. It just can&rsquo;t find the people who need it.</i><span class="rule" aria-hidden="true"></span></p></div></div>
-    <div class="wrap copy">
-      <h1>No one should face a disaster <em>alone</em>.</h1>
-      <p class="lede">We connect people who want to help, and organisations with something to give, to the families who need it, in the hours that matter most.</p>
-      <div class="pair">
-        <a class="btn duo duo-a" href="/join?for=volunteer"><span class="who">Volunteers</span><span class="sep" aria-hidden="true"></span>Join the roster <span class="a" aria-hidden="true">&rarr;</span></a>
-        <a class="btn duo duo-b" href="/join?for=partner"><span class="who">Partners</span><span class="sep" aria-hidden="true"></span>Join the network <span class="a" aria-hidden="true">&rarr;</span></a>
+  <section class="hero" aria-label="Introduction">
+    <div class="wrap">
+      <div>
+        <span class="label">Disaster response, organised before it&rsquo;s needed</span>
+        <h1>No one should face a disaster alone.</h1>
+        <p class="lede">We connect people who want to help, and organisations with something to give, to the families who need it, in the hours that matter most.</p>
+        <div class="acts">
+          <a class="btn fill" href="/join?for=volunteer">Volunteer <span class="a" aria-hidden="true">&rarr;</span></a>
+          <a class="btn" href="/join?for=partner">Partner with us <span class="a" aria-hidden="true">&rarr;</span></a>
+        </div>
+        <p class="where">Onboarding now in <b>India</b>, <b>Canada</b> and the <b>United States</b></p>
       </div>
+
+      <article class="ticket" aria-label="Example of how one call for help is handled">
+        <header><span class="live">Call for help</span><span>Flood &middot; <b>Rescue phase</b></span></header>
+        <div class="need"><p>Family of five on a rooftop, water still rising. One child, one elderly parent.</p><span>Source: text message &middot; verified by a partner on the ground</span></div>
+        <ol class="steps">
+          <li class="done"><span class="dot"><svg aria-hidden="true"><use href="#tick"/></svg></span><div><b>Sorted</b><small>Need, place and urgency read from the message</small></div><time>0:02</time></li>
+          <li class="done"><span class="dot"><svg aria-hidden="true"><use href="#tick"/></svg></span><div><b>Flood protocol</b><small>Boat first, then medical check, then dry shelter</small></div><time>0:03</time></li>
+          <li class="done"><span class="dot"><svg aria-hidden="true"><use href="#tick"/></svg></span><div><b>Matched, approved by a person</b><small>Volunteer boat team, nearest available</small></div><time>0:09</time></li>
+          <li><span class="dot"><svg aria-hidden="true"><use href="#ring"/></svg></span><div><b>Waiting for confirmation</b><small>The call closes only when the family says they&rsquo;re safe</small></div><time>&hellip;</time></li>
+        </ol>
+        <footer>Illustrative example of the response loop</footer>
+      </article>
     </div>
   </section>
 
   <section class="room" id="how">
     <div class="wrap">
       <div class="head">
-        <div><span class="label">How it works <span class="n">i.</span></span><h2 class="rise">From the first call to the <em>last delivery</em></h2></div>
+        <div><span class="label"><span class="n">01</span>How it works</span><h2 class="rise">From the first call to the last delivery.</h2></div>
         <p class="rise">One loop, run until every call for help is answered.</p>
       </div>
       <ol class="cols">
-        <li class="rise"><span class="k">01</span><h3>Listen</h3><p>Calls for help come in from social media, text messages and partners, and are sorted by need, place and urgency.</p></li>
-        <li class="rise"><span class="k">02</span><h3>Follow the protocol</h3><p>Each kind of disaster has a playbook of what is needed and in what order, adjusted for weather and the people affected.</p></li>
-        <li class="rise"><span class="k">03</span><h3>Match</h3><p>Every call is matched to the nearest volunteer or partner who fits. A person approves every match that touches someone&rsquo;s safety.</p></li>
-        <li class="rise"><span class="k">04</span><h3>Close the loop</h3><p>Help arrives, the person who asked confirms it, and the call is marked done. No one falls through the cracks.</p></li>
+        <li class="rise"><span class="k">1</span><h3>Listen</h3><p>Calls for help come in from social media, text messages and partners, sorted by need, place and urgency.</p></li>
+        <li class="rise"><span class="k">2</span><h3>Follow the protocol</h3><p>Each kind of disaster has a playbook of what&rsquo;s needed and in what order, adjusted for weather and the people affected.</p></li>
+        <li class="rise"><span class="k">3</span><h3>Match</h3><p>Each call goes to the nearest volunteer or partner who fits. A person approves every match that touches someone&rsquo;s safety.</p></li>
+        <li class="rise"><span class="k">4</span><h3>Close the loop</h3><p>Help arrives, the person who asked confirms it, and only then is the call marked done.</p></li>
       </ol>
     </div>
   </section>
 
-  <section class="room" id="protocols">
+  <section class="room" id="protocols" style="padding-top:0">
     <div class="wrap">
       <div class="head">
-        <div><span class="label">Protocols <span class="n">ii.</span></span><h2 class="rise">Every disaster needs <em>something different</em></h2></div>
-        <p class="rise">So every response starts from a protocol, built on humanitarian standards and on what worked on the ground.</p>
+        <div><span class="label"><span class="n">02</span>Protocols</span><h2 class="rise">Every disaster needs something different.</h2></div>
+        <p class="rise">Every response starts from a protocol, built on humanitarian standards and on what has worked on the ground.</p>
       </div>
-      <div class="ledger">
-        <div class="row rise"><h3>Floods</h3><p class="calls">Families on rooftops, no clean water, medicines running out.</p><ul class="tags"><li>Boats and rescue teams</li><li>Drinking water</li><li>Dry rations</li><li>Medical teams</li><li>Shelter</li></ul></div>
-        <div class="row rise"><h3>Earthquakes</h3><p class="calls">People trapped under rubble, the injured, homes too unsafe to sleep in.</p><ul class="tags"><li>Search and rescue</li><li>Doctors and blood donors</li><li>Tents and blankets</li><li>Structural engineers</li></ul></div>
-        <div class="row rise"><h3>Wildfires</h3><p class="calls">People who need a way out, a place to stay, help with pets and livestock.</p><ul class="tags"><li>Evacuation rides</li><li>Spare rooms</li><li>N95 masks</li><li>Animal shelter</li><li>Fuel</li></ul></div>
-        <div class="row rise"><h3>Flash <em>floods</em></h3><p class="calls">People cut off within minutes, cars swept away, relatives missing.</p><ul class="tags"><li>Swift-water rescue</li><li>Text alerts via telcos</li><li>High-ground shelter</li><li>Missing-person tracing</li></ul></div>
+      <div class="grid2">
+        <article class="card proto rise"><div class="top-line"><h3>Floods</h3><span class="tag">Rescue &rarr; relief</span></div><p class="calls">Families on rooftops, no clean water, medicines running out.</p><ul class="pills"><li>Boats and rescue teams</li><li>Drinking water</li><li>Dry rations</li><li>Medical teams</li><li>Shelter</li></ul></article>
+        <article class="card proto rise"><div class="top-line"><h3>Earthquakes</h3><span class="tag">Rescue &rarr; relief</span></div><p class="calls">People trapped under rubble, the injured, homes too unsafe to sleep in.</p><ul class="pills"><li>Search and rescue</li><li>Doctors and blood donors</li><li>Tents and blankets</li><li>Structural engineers</li></ul></article>
+        <article class="card proto rise"><div class="top-line"><h3>Wildfires</h3><span class="tag">Evacuate &rarr; house</span></div><p class="calls">People who need a way out, a place to stay, help with pets and livestock.</p><ul class="pills"><li>Evacuation rides</li><li>Spare rooms</li><li>N95 masks</li><li>Animal shelter</li><li>Fuel</li></ul></article>
+        <article class="card proto rise"><div class="top-line"><h3>Flash floods</h3><span class="tag">Minutes matter</span></div><p class="calls">People cut off within minutes, cars swept away, relatives missing.</p><ul class="pills"><li>Swift-water rescue</li><li>Text alerts via telcos</li><li>High-ground shelter</li><li>Missing-person tracing</li></ul></article>
       </div>
-      <div class="ledger-foot rise"><a class="link" href="/protocols.json">The protocols as open data</a><span>Free to read, check and improve.</span></div>
+      <div class="after rise"><a class="link" href="/protocols.json">Read the protocols as open data</a><span>Free to check and improve.</span></div>
     </div>
   </section>
 
-  <section class="room statement" aria-label="Our promise">
+  <section class="room story on-dark" id="story">
     <div class="wrap">
-      <svg class="orn" viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>
-      <blockquote class="rise"><b>Ready before the crisis,</b> not assembled in the middle of one.</blockquote>
-      <p class="small rise">Volunteers and partners are vetted between disasters, so the response can start in hours</p>
-    </div>
-  </section>
-
-  <section class="room" id="story">
-    <div class="wrap">
-      <div class="letter">
-        <aside>
-          <span class="label">Why <span class="n">iii.</span></span>
-          <h2 class="rise">Founder&rsquo;s <em>note</em></h2>
-          <a class="sig" href="https://www.linkedin.com/in/raheelkhursheed" target="_blank" rel="noopener"><span class="mono" aria-hidden="true">RK</span><div><b>Raheel Khursheed</b><span>Founder</span></div></a>
-        </aside>
-        <div class="body rise">
-          <p class="quote">In September 2014 the water came into Srinagar, my home, and stayed.</p>
-          <p>In the days that followed, a handful of us turned a hashtag into a switchboard: people stranded on rooftops on one side, people with boats, food and medicine on the other, and volunteers in between making the match, one call at a time. What we learned became JKFloodRelief, and later a peer-reviewed account of how citizens organise when systems fail.</p>
-          <p>I have done some version of that work ever since: through the Nepal earthquake and the Chennai floods, and through the pandemic with Athrout and Kashmirbox, getting food and oxygen to families in Kashmir and Delhi.</p>
-          <p>Every time, the same thing was true. The help existed. What was missing was the connection, and each time we rebuilt it by hand, then watched it fall apart once the water went down.</p>
-          <p class="last">Second Responder is that connection, built once, kept ready, and owned by the communities that use it.</p>
-        </div>
+      <div>
+        <span class="label"><span class="n">03</span>Why we&rsquo;re building this</span>
+        <h2>The help existed. The connection didn&rsquo;t.</h2>
+        <a class="who" href="https://www.linkedin.com/in/raheelkhursheed" target="_blank" rel="noopener"><span class="av" aria-hidden="true">RK</span><div><b>Raheel Khursheed</b><span>Founder</span></div></a>
+      </div>
+      <div class="body">
+        <blockquote>In September 2014 the water came into Srinagar, my home, and stayed.</blockquote>
+        <p>In the days that followed, a handful of us turned a hashtag into a switchboard: people stranded on rooftops on one side, people with boats, food and medicine on the other, and volunteers in between making the match, one call at a time. That effort became JKFloodRelief, and later a peer-reviewed account of how citizens organise when systems fail.</p>
+        <p>I have done some version of that work ever since: through the Nepal earthquake and the Chennai floods, and through the pandemic with Athrout and Kashmirbox, getting food and oxygen to families in Kashmir and Delhi. Every time, we rebuilt the connection by hand, then watched it fall apart once the water went down.</p>
+        <p class="end">Second Responder is that connection, built once, kept ready, and owned by the communities that use it.</p>
       </div>
     </div>
   </section>
@@ -213,55 +193,53 @@
   <section class="room" id="principles">
     <div class="wrap">
       <div class="head">
-        <div><span class="label">Principles <span class="n">iv.</span></span><h2 class="rise">Built to be <em>trusted</em></h2></div>
-        <p class="rise">People share where they are and what they can give when they are most exposed. That trust shapes every line we build.</p>
+        <div><span class="label"><span class="n">04</span>Principles</span><h2 class="rise">Built to be trusted.</h2></div>
+        <p class="rise">People share where they are and what they can give when they&rsquo;re most exposed. That trust shapes everything we build.</p>
       </div>
       <div class="cols">
-        <div class="rise"><span class="k">i.</span><h3>Open by design</h3><p>Our code and our protocols are public, so any community, NGO or government can check them, improve them and <a href="https://github.com/raheelkhursheed-boop/madheart/tree/main/sites/secondresponder.ai" target="_blank" rel="noopener">run their own</a>.</p></div>
-        <div class="rise"><span class="k">ii.</span><h3>Your data, your call</h3><p>We ask only what a response needs. No ads, no trackers, nothing sold. See or delete your record any time with your private link.</p></div>
-        <div class="rise"><span class="k">iii.</span><h3>People decide, AI assists</h3><p>AI sorts calls for help so nothing is missed. People approve every match that touches someone&rsquo;s safety.</p></div>
-        <div class="rise"><span class="k">iv.</span><h3>Built to outlast us</h3><p>Each country runs its own deployment, with its own data, languages and partners, so the system keeps running whoever runs it.</p></div>
+        <div class="rise"><span class="k"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6 3 10l4 4M13 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3>Open by design</h3><p>Our code and protocols are public, so any community, NGO or government can check them, improve them and <a href="https://github.com/raheelkhursheed-boop/madheart/tree/main/sites/secondresponder.ai" target="_blank" rel="noopener">run their own</a>.</p></div>
+        <div class="rise"><span class="k"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><h3>Your data, your call</h3><p>We ask only what a response needs. No ads, no trackers, nothing sold. See or delete your record any time.</p></div>
+        <div class="rise"><span class="k"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6.5" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 17c.8-3.2 3.2-5 6-5s5.2 1.8 6 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>People decide, AI assists</h3><p>AI sorts calls for help so nothing is missed. People approve every match that touches someone&rsquo;s safety.</p></div>
+        <div class="rise"><span class="k"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h14M10 3c2 2 3 4.5 3 7s-1 5-3 7c-2-2-3-4.5-3-7s1-5 3-7z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span><h3>Built to outlast us</h3><p>Each country runs its own deployment, with its own data, languages and partners, so it keeps running whoever runs it.</p></div>
       </div>
     </div>
   </section>
 
-  <section class="room" id="join">
+  <section class="room" id="join" style="padding-top:0">
     <div class="wrap">
       <div class="head">
-        <div><span class="label">Join <span class="n">v.</span></span><h2 class="rise">Be ready for the <em>next one</em></h2></div>
-        <p class="rise">We are onboarding our first volunteers and partners in India, Canada and the United States.</p>
+        <div><span class="label"><span class="n">05</span>Join</span><h2 class="rise">Be ready for the next one.</h2></div>
+        <p class="rise">We&rsquo;re onboarding our first volunteers and partners now, so the response can start in hours, not days.</p>
       </div>
-      <div class="join">
-        <div class="panel rise">
+      <div class="joinrow">
+        <div class="jcard v rise">
           <span class="label">Volunteers</span>
           <h3>I want to help</h3>
-          <p>Give your time, skills, a vehicle or a spare room when it is needed most. Takes three minutes.</p>
-          <span class="sp"></span>
-          <a class="btn fill" href="/join?for=volunteer">Join the roster <span class="a" aria-hidden="true">&rarr;</span></a>
+          <p>Give your time, skills, a vehicle or a spare room when it&rsquo;s needed most. Takes three minutes.</p>
+          <a class="btn" href="/join?for=volunteer">Join the roster <span class="a" aria-hidden="true">&rarr;</span></a>
         </div>
-        <div class="panel rise">
+        <div class="jcard p rise">
           <span class="label">Partners</span>
           <h3>My organisation can give</h3>
           <p>Housing, transport, supplies, connectivity or people, committed before a crisis rather than during one.</p>
-          <span class="sp"></span>
           <a class="btn fill" href="/join?for=partner">Join the network <span class="a" aria-hidden="true">&rarr;</span></a>
         </div>
       </div>
-      <p class="join-note">At launch, volunteers are deployed through vetted partner organisations, so everyone in a response has been checked.</p>
+      <p class="note">At launch, volunteers are deployed through vetted partner organisations, so everyone in a response has been checked.</p>
     </div>
   </section>
 </main>
 
-<div class="sos"><div class="wrap">If a life is in danger right now, <b>call your local emergency number</b></div></div>
+<div class="sos"><div class="wrap">If a life is in danger right now, call your local emergency number.</div></div>
 
 <footer>
   <div class="wrap">
     <div class="foot">
-      <div><span class="mark"><svg aria-hidden="true"><use href="#mark"/></svg><span>Second <i>Responder</i></span></span><p class="tag">An open, community-run platform for disaster response. A nonprofit initiative.</p></div>
+      <div><span class="mark"><svg aria-hidden="true"><use href="#mark"/></svg><span>Second Responder</span></span><p class="tag">An open, community-run platform for disaster response. A nonprofit initiative.</p></div>
       <div><h4>Platform</h4><ul><li><a href="#how">How it works</a></li><li><a href="#protocols">Protocols</a></li><li><a href="#principles">Principles</a></li><li><a href="/join?for=volunteer">Volunteer</a></li><li><a href="/join?for=partner">Partner</a></li></ul></div>
       <div><h4>Trust</h4><ul><li><a href="/privacy">Privacy</a></li><li><a href="/me">Your data</a></li><li><a href="/protocols.json">Open protocols</a></li><li><a href="https://github.com/raheelkhursheed-boop/madheart/tree/main/sites/secondresponder.ai" target="_blank" rel="noopener">Source code</a></li><li><a href="https://www.linkedin.com/in/raheelkhursheed" target="_blank" rel="noopener">Contact</a></li></ul></div>
     </div>
-    <div class="legal"><span>&copy; 2026 Second Responder</span><span>India · Canada · United States</span></div>
+    <div class="legal"><span>&copy; 2026 Second Responder</span><span>India &middot; Canada &middot; United States</span></div>
   </div>
 </footer>
 

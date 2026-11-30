@@ -5,23 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Your data · Second Responder</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#F6F4EF">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
-<style>.linkbox{margin-top:clamp(40px,5vw,64px);border:1px solid var(--rule-strong);padding:clamp(24px,3vw,40px);max-width:820px}
+<style>.linkbox{margin-top:clamp(32px,4vw,48px);background:#fff;border:1px solid var(--rule);border-radius:var(--radius);padding:clamp(24px,3vw,40px);max-width:820px}
 .linkbox h2{font-size:clamp(26px,2.4vw,34px);margin-bottom:10px}
 .linkbox p{color:var(--ink-2);max-width:60ch}
 .copyrow{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
-.copyrow input{flex:1 1 320px;min-width:0;font:400 15px ui-monospace,SFMono-Regular,Menlo,monospace;padding:14px 12px;border:1px solid #A7A196;background:#FBFAF7;color:var(--ink)}
+.copyrow input{flex:1 1 320px;min-width:0;font:400 15px ui-monospace,SFMono-Regular,Menlo,monospace;padding:14px 12px;border:1.5px solid var(--rule-strong);border-radius:10px;background:var(--paper);color:var(--ink)}
 .next{margin-top:clamp(48px,6vw,80px)}
-.record{margin-top:clamp(36px,4vw,56px);border-top:1px solid var(--rule-strong);max-width:820px}
+.record{margin-top:clamp(28px,3vw,40px);background:#fff;border:1px solid var(--rule);border-radius:var(--radius);padding:8px 24px 24px;max-width:820px}
 .record dl{margin:0;display:grid;grid-template-columns:minmax(140px,1fr) 2fr}
 .record dt,.record dd{margin:0;padding:14px 0;border-bottom:1px solid var(--rule)}
-.record dt{font-size:11.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-3);padding-top:17px}
+.record dt{font:500 12.5px/1.4 var(--mono);color:var(--ink-3);padding-top:17px}
 .record dd{color:var(--ink)}
 .actions{margin-top:32px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
-.danger{border-color:var(--flare);color:var(--flare)}
-.danger:hover{background:var(--flare);color:#fff}
+.danger{border-color:var(--alert);color:var(--alert)}
+.danger:hover{background:var(--alert);color:#fff}
+#del-confirm{background:var(--alert);border-color:var(--alert)}
 @media (max-width:620px){.record dl{grid-template-columns:1fr}.record dt{border-bottom:0;padding-bottom:0}}
 </style>
 </head>
@@ -32,7 +33,7 @@
 </svg>
 <header class="top paper" id="top-bar">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Second Responder home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Second <i>Responder</i></span></a>
+    <a class="brand" href="/" aria-label="Second Responder home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Second Responder</span></a>
     <nav class="main" aria-label="Main"><a href="/#how">How it works</a><a href="/#protocols">Protocols</a><a href="/#story">Why</a><a href="/#principles">Principles</a></nav>
     <a class="cta" href="/">Home</a>
   </div>
@@ -41,7 +42,7 @@
 <main id="main" class="page">
   <div class="wrap">
     <span class="label">Your data</span>
-    <h1>What we hold <em>about you</em></h1>
+    <h1>What we hold about you</h1>
     <p class="lede" id="me-lede">Open the private link you received when you joined to see or delete your details here.</p>
     <form class="linkbox" id="lookup">
       <h2>Have your link?</h2>

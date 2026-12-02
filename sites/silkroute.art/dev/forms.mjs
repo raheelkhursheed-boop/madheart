@@ -241,6 +241,8 @@ async function main() {
     await page.waitForFunction((w) => { const e = document.querySelector("label:has([data-f=price]) .local"); return e && !e.hidden && e.textContent === w; }, want, { timeout: 3000 }).catch(() => {});
     check(`artist price "${typed}" shows "${want}"`, (await hint.textContent()) === want && await hint.isVisible(), await hint.textContent());
   }
+  await page.fill("[data-f=price]", "$2,400"); await page.locator("[data-f=medium]").focus();
+  check("artist price \"$2,400\" is tidied to 2,400 (the box shows the $)", (await page.inputValue("[data-f=price]")) === "2,400", await page.inputValue("[data-f=price]"));
   for (const typed of ["", "abc", "₹2,00,000"]) {
     await page.fill("[data-f=price]", typed);
     await sleep(150);

@@ -14,6 +14,7 @@ This folder is the whole public site and its onboarding backend.
 | `protocols.json` | Draft response protocols per disaster type, as open data |
 | `functions/api/join.js` | Validates and stores sign-ups |
 | `functions/api/me.js` | View or delete your own record with your private link |
+| `functions/_email.js` | Confirmation email with the private link (Cloudflare Email Service) |
 | `db/schema.sql` | Database structure |
 | `wrangler.toml` | Hosting bindings (Cloudflare Pages + D1) |
 
@@ -24,6 +25,10 @@ This folder is the whole public site and its onboarding backend.
 - Data minimisation: only the fields a response needs, allow-listed values, consent recorded per purpose.
 - Each person gets a private link at sign-up. Only a SHA-256 hash of it is stored; with it they can see or delete their record at any time.
 - An `events` table logs what happened to a record (created, viewed, deleted) without copying personal data.
+
+## Email
+
+Each sign-up gets a confirmation email with their private link, sent from hello@secondresponder.ai through Cloudflare Email Service's REST API (Pages Functions have no email binding). It needs two settings on the Pages project: `CF_ACCOUNT_ID` (variable) and `EMAIL_API_TOKEN` (secret, an API token allowed to send email). Without them, sign-ups still work and no email is sent. Only the outcome (`email.sent` / `email.failed:<code>`) is logged.
 
 ## Run your own
 

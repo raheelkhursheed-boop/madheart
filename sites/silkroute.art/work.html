@@ -57,6 +57,7 @@
       <p class="about" id="about"></p>
 
       <p class="cost" id="cost"></p>
+      <p class="cur" data-currency-wrap hidden>Also show prices in <select data-currency aria-label="Currency for approximate prices"></select></p>
       <div class="actions" id="acts">
         <button class="btn fill" id="buy" hidden>Make it yours <span class="a" aria-hidden="true">&rarr;</span></button>
         <button class="btn" id="save">Save</button>
@@ -148,11 +149,12 @@
       });
     }
     if (work.available) {
-      $("#cost").innerHTML = `${usd(work.price_usd)}<small>Shipping ${usd(work.shipping_usd.india)} within India, ${usd(work.shipping_usd.international)} elsewhere. Any import duties are paid on arrival.</small>`;
+      $("#cost").innerHTML = `${usd(work.price_usd)}<small class="local" data-usd="${work.price_usd}" hidden></small><small>Shipping ${usd(work.shipping_usd.india)} within India, ${usd(work.shipping_usd.international)} elsewhere. Any import duties are paid on arrival.</small>`;
       $("#buy").hidden = !stage.buy;
       $("#closed").hidden = stage.buy;
     } else {
       $("#cost").innerHTML = `<span style="font-style:italic;color:var(--ink-3)">${work.sold ? "Found its custodian" : "Being acquired by a custodian"}</span>`;
+      $("[data-currency-wrap]").dataset.off = "1"; $("[data-currency-wrap]").hidden = true; // no price to convert
     }
     setSave();
     $("#piece").hidden = false;
@@ -172,7 +174,8 @@
     const ship = isIndia(c) ? work.shipping_usd.india : work.shipping_usd.international;
     $("#quote").innerHTML = `<div><span>The work</span><span>${usd(work.price_usd)}</span></div>
       <div><span>Shipping ${c ? (isIndia(c) ? "within India" : "to " + esc(c)) : ""}</span><span>${c ? usd(ship) : "—"}</span></div>
-      <div class="tot"><span>Total</span><span>${c ? usd(work.price_usd + ship) : "—"}</span></div>`;
+      <div class="tot"><span>Total</span><span>${c ? usd(work.price_usd + ship) : "—"}</span></div>
+      ${c ? `<p class="local" data-usd="${work.price_usd + ship}" data-prefix="About " hidden style="text-align:right"></p>` : ""}`;
   };
   $("#buy").addEventListener("click", () => { $("#ship").hidden = false; $("#acts").hidden = true; quote(); $("#ship").name.focus(); });
   $("#ship-x").addEventListener("click", () => { $("#ship").hidden = true; $("#acts").hidden = false; });
@@ -197,7 +200,9 @@
     $("#order-sum").innerHTML = `<div><span>Order</span><span>${esc(order.number)}</span></div>
       <div><span>The work</span><span>${usd(order.subtotal_usd)}</span></div>
       <div><span>Shipping</span><span>${usd(order.shipping_usd)}</span></div>
-      <div class="tot"><span>Total</span><span>${usd(order.total_usd)}</span></div>`;
+      <div class="tot"><span>Total</span><span>${usd(order.total_usd)}</span></div>
+      <p class="local" data-usd="${order.total_usd}" data-prefix="About " hidden style="text-align:right"></p>
+      <p class="small" style="margin-top:10px">You pay in US dollars. If your card is in another currency, your bank converts it at its own rate.</p>`;
     $("#pay-go").innerHTML = `Pay ${usd(order.total_usd)} <span class="a" aria-hidden="true">&rarr;</span>`;
     $("#pay").hidden = false;
     const end = Date.parse(order.hold_expires_at);
@@ -221,6 +226,7 @@
       $("#done-no").textContent = "Order " + d.order.number;
       $("#done").hidden = false;
       $("#cost").innerHTML = '<span style="font-style:italic;color:var(--ink-3)">Found its custodian</span>';
+      $("[data-currency-wrap]").dataset.off = "1"; $("[data-currency-wrap]").hidden = true;
     } catch (x) { if (!x.quiet) msg(x.message); $("#pay-go").disabled = false; }
   });
   $("#pay-x").addEventListener("click", async () => {

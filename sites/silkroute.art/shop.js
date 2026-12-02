@@ -42,7 +42,7 @@ window.SR = (() => {
       <p>${w.artist.slug ? `<a href="/artist?s=${encodeURIComponent(w.artist.slug)}">${esc(w.artist.name)}</a>` : esc(w.artist.name)}${w.artist.city ? " · " + esc(w.artist.city) : ""}</p>
       <p>${[esc(w.medium), size(w.size_cm)].filter(Boolean).join(" · ")}</p>
       <div class="row">
-        ${"price_usd" in w ? (w.available ? `<p class="price">${w.price_usd ? usd(w.price_usd) : "Price on request"}</p>` : `<p class="price gone">${w.sold ? "Found its custodian" : "Being acquired by a custodian"}</p>`) : ""}
+        ${"price_usd" in w ? (w.available ? `<p class="price">${w.price_usd ? usd(w.price_usd) + `<small class="local" data-usd="${w.price_usd}" hidden></small>` : "Price on request"}</p>` : `<p class="price gone">${w.sold ? "Found its custodian" : "Being acquired by a custodian"}</p>`) : ""}
         ${"price_usd" in w ? `<button class="save${saved ? " on" : ""}" data-save="${esc(w.id)}" aria-pressed="${saved}">${saved ? "Saved" : "Save"}</button>` : ""}
       </div>
     </article>`;
@@ -73,5 +73,70 @@ window.SR = (() => {
   const isIndia = (country) => INDIA_NAMES.includes(String(country || "").normalize("NFKC").toLowerCase()
     .replace(/[.,;:()'"!]/g, " ").replace(/\s+/g, " ").trim().replace(/^(the )?republic of /, ""));
 
-  return { esc, usd, size, api, say, card, wireSave, isIndia };
+  // Approximate local prices. Prices are set and charged in US dollars; this only shows
+  // "about ₹2,00,000" beside them. Any element with data-usd="2400" gets the local amount;
+  // any <select data-currency> becomes the currency picker. The choice is remembered on this device.
+  const local = (() => {
+    let data = null, cur = "USD", loading = null;
+    const NAMES = { USD: "US dollar", INR: "Indian rupee", PKR: "Pakistani rupee", AED: "UAE dirham", SAR: "Saudi riyal",
+      QAR: "Qatari riyal", KWD: "Kuwaiti dinar", GBP: "British pound", EUR: "Euro", CHF: "Swiss franc", CAD: "Canadian dollar",
+      AUD: "Australian dollar", SGD: "Singapore dollar", HKD: "Hong Kong dollar", JPY: "Japanese yen", TRY: "Turkish lira",
+      KZT: "Kazakh tenge", UZS: "Uzbek som", KGS: "Kyrgyz som", TJS: "Tajik somoni", AFN: "Afghan afghani",
+      AZN: "Azerbaijani manat", GEL: "Georgian lari", AMD: "Armenian dram", BDT: "Bangladeshi taka", LKR: "Sri Lankan rupee", NPR: "Nepalese rupee" };
+    const store = { get: () => { try { return localStorage.getItem("sr-currency"); } catch { return null; } },
+      set: (v) => { try { localStorage.setItem("sr-currency", v); } catch { /* private mode: fine */ } } };
+    // Rounded to three significant figures: it's an estimate, and ₹1,99,680 reads as more exact than it is.
+    const round = (n) => { if (n < 100) return Math.round(n); const p = 10 ** (Math.floor(Math.log10(n)) - 2); return Math.round(n / p) * p; };
+    const format = (usdAmount, c = cur) => {
+      if (!data || c === "USD" || !data.rates[c] || usdAmount == null || !(Number(usdAmount) > 0)) return "";
+      const n = round(Number(usdAmount) * data.rates[c]);
+      try {
+        return new Intl.NumberFormat(c === "INR" ? "en-IN" : undefined, { style: "currency", currency: c, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(n);
+      } catch { return `${c} ${n.toLocaleString()}`; }
+    };
+    const paint = (root = document) => {
+      root.querySelectorAll("[data-usd]").forEach((el) => {
+        const key = `${cur}:${el.dataset.usd}`;
+        if (el.dataset.painted === key) return; // already right; also stops the observer below from looping
+        el.dataset.painted = key;
+        const t = format(el.dataset.usd);
+        el.textContent = t ? (el.dataset.prefix ?? "About ") + t : "";
+        el.hidden = !t;
+      });
+      root.querySelectorAll("select[data-currency]").forEach((s) => {
+        const wrap = s.closest("[data-currency-wrap]") || s;
+        if (!data || data.currencies.length < 2 || wrap.dataset.off) { wrap.hidden = true; return; }
+        if (!s.options.length) s.innerHTML = data.currencies.map((c) => `<option value="${c}">${c} · ${NAMES[c] || c}</option>`).join("");
+        s.value = cur;
+        (s.closest("[data-currency-wrap]") || s).hidden = false;
+        if (!s.dataset.wired) { s.dataset.wired = "1"; s.addEventListener("change", () => { set(s.value); }); }
+      });
+    };
+    const set = (c) => { if (data?.rates[c]) { cur = c; store.set(c); paint(); } };
+    const load = () => loading || (loading = fetch("/api/rates", { credentials: "same-origin" }).then((r) => r.json()).then((d) => {
+      if (!d || !d.rates || !Object.keys(d.rates).length) return null;
+      data = d;
+      const saved = store.get();
+      cur = d.rates[saved] ? saved : d.rates[d.suggested] ? d.suggested : "USD";
+      paint();
+      return d;
+    }).catch(() => null));
+    // Pages render prices after their own API calls; new prices are painted as they appear.
+    if (typeof document !== "undefined") {
+      const start = () => {
+        if (!document.querySelector("[data-usd], select[data-currency]") && !document.querySelector("main")) return;
+        load();
+        let queued = false;
+        new MutationObserver(() => {
+          if (queued || !data) return;
+          queued = true;
+          requestAnimationFrame(() => { queued = false; paint(); });
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-usd"] });
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+    }
+    return { load, paint, format, set, current: () => cur };
+  })();
+
+  return { esc, usd, size, api, say, card, wireSave, isIndia, local };
 })();

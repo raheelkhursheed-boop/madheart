@@ -163,7 +163,7 @@ legend{font-weight:600;font-size:14.5px;margin-bottom:8px;padding:0}
       <div><span class="chip ${chip}">${esc(label)}</span>${o.test ? ' <span class="chip">Test</span>' : ""}
         <h3><i>${esc(it.title)}</i>${more}</h3>
         <p class="small">by ${esc(it.artist)} · ${esc(o.number)} · ${when(o.paid_at || o.created_at)}</p></div>
-      <div class="r">${usd(o.total_usd)}<br>${action}</div>
+      <div class="r"><div>${usd(o.total_usd)}</div><small class="local" data-usd="${o.total_usd}" hidden></small>${action}</div>
     </div>`;
   };
   const loadOrders = async () => {

@@ -231,6 +231,23 @@ async function main() {
     await page.locator("[name=bio]").focus();
     check(`artist form ${field}: "${typed}" → ${shown}`, (await page.inputValue(`[name=${field}]`)) === shown, await page.inputValue(`[name=${field}]`));
   }
+  // An artist sees their US-dollar price in their own currency as they type.
+  await page.evaluate(() => localStorage.setItem("sr-currency", "INR"));
+  await page.reload();
+  await page.waitForSelector("[data-f=price]");
+  const hint = page.locator("[data-f=price] ~ .local, label:has([data-f=price]) .local").first();
+  for (const [typed, want] of [["$2,400", "That's about ₹2,00,000"], ["2.4k", "That's about ₹2,00,000"], ["2400 USD", "That's about ₹2,00,000"], ["15", "That's about ₹1,250"]]) {
+    await page.fill("[data-f=price]", typed);
+    await page.waitForFunction((w) => { const e = document.querySelector("label:has([data-f=price]) .local"); return e && !e.hidden && e.textContent === w; }, want, { timeout: 3000 }).catch(() => {});
+    check(`artist price "${typed}" shows "${want}"`, (await hint.textContent()) === want && await hint.isVisible(), await hint.textContent());
+  }
+  for (const typed of ["", "abc", "₹2,00,000"]) {
+    await page.fill("[data-f=price]", typed);
+    await sleep(150);
+    check(`artist price "${typed}" shows no conversion`, !(await hint.isVisible()));
+  }
+  await page.evaluate(() => localStorage.removeItem("sr-currency"));
+
   await fillArtist();
   await page.fill("[name=website]", "raheel k");
   await fillWork(work);
@@ -335,10 +352,35 @@ async function main() {
   await page.keyboard.press("Enter");
   await page.waitForSelector(`.w:has-text("Chinar ${run}")`, { timeout: 10000 }).catch(() => {});
   check("gallery search ignores spaces and capitals", await page.locator(`.w:has-text("Chinar ${run}")`).count() === 1);
+
+  // Local currency: shown beside the dollar price, chosen once, remembered; dollars are what's charged.
+  const rates = await (await fetch(BASE + "/api/rates")).json();
+  check("rates API lists INR and suggests a currency", rates.rates.INR === 83.2 && rates.currencies.includes("INR") && typeof rates.suggested === "string", rates);
+  const cardLocal = page.locator(`.w:has-text("Chinar ${run}") .local`);
+  await page.waitForSelector("select[data-currency]:visible", { timeout: 5000 }).catch(() => {});
+  await page.selectOption("select[data-currency]", "INR");
+  await sleep(200);
+  check("choosing rupees shows About ₹2,08,000 under $2,500", (await cardLocal.textContent()) === "About ₹2,08,000" && await cardLocal.isVisible(), await cardLocal.textContent());
+  await page.selectOption("select[data-currency]", "EUR");
+  await sleep(200);
+  check("choosing euros shows About €2,300", /About €2,300/.test(await cardLocal.textContent()), await cardLocal.textContent());
+  await page.selectOption("select[data-currency]", "USD");
+  await sleep(200);
+  check("choosing US dollars hides the extra line", !(await cardLocal.isVisible()));
+  await page.selectOption("select[data-currency]", "INR");
+  await page.reload();
+  await page.waitForSelector(`.w:has-text("Chinar ${run}") .local:visible`, { timeout: 8000 }).catch(() => {});
+  check("the choice is remembered after reload", (await cardLocal.textContent().catch(() => "")) === "About ₹2,08,000");
+  await page.fill("#filters [name=q]", `chinar ${run}`);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(`.w:has-text("Chinar ${run}")`, { timeout: 10000 }).catch(() => {});
   await pageHealth(page, "gallery", errors);
   await page.click(`.w:has-text("Chinar ${run}") .pic`);
   await page.waitForSelector("#piece:not([hidden])", { timeout: 10000 }).catch(() => {});
   check("work page shows size from the messy input", (await textOf(page, "#facts")).includes("60 × 45.5 cm"), await textOf(page, "#facts"));
+  await page.waitForSelector("#cost .local:visible", { timeout: 5000 }).catch(() => {});
+  check("work page shows the price in rupees under the dollar price", (await textOf(page, "#cost")).includes("$2,500") && (await textOf(page, "#cost .local")) === "About ₹2,08,000", await textOf(page, "#cost"));
+  check("work page has the currency picker set to rupees", (await page.inputValue("select[data-currency]").catch(() => "")) === "INR");
   await page.click("#buy");
   const ship = async (country) => {
     await page.fill("#ship [name=name]", "Zoë Buyer");
@@ -356,6 +398,8 @@ async function main() {
   await ship("india.");
   await page.click("#ship button[type=submit]");
   await page.waitForSelector("#pay:not([hidden])", { timeout: 10000 }).catch(() => {});
+  check("checkout shows the rupee estimate and says you pay in US dollars",
+    (await textOf(page, "#order-sum")).includes("About ₹2,08,000") && /You pay in US dollars/.test(await textOf(page, "#order-sum")), await textOf(page, "#order-sum"));
   check("order total for 'india.' matches the quote ($2,500)", (await textOf(page, "#order-sum")).includes("$2,500") && !(await textOf(page, "#order-sum")).includes("$2,650"), await textOf(page, "#order-sum"));
   await page.click("#pay-x");
   await sleep(800);
@@ -373,6 +417,7 @@ async function main() {
   await page.waitForSelector("#orders-s:not([hidden])", { timeout: 10000 }).catch(() => {});
   const orders = await textOf(page, "#orders");
   check("account shows the paid order and the let-go hold", orders.includes("Paid, being prepared") && orders.includes("Let go"), orders);
+  check("account shows order totals in rupees too", orders.includes("About ₹2,20,000"), orders);
   await pageHealth(page, "account (custodian)", errors);
 
   await page.goto(`${BASE}/artist?s=${pub?.artist?.slug}`);
@@ -387,6 +432,9 @@ async function main() {
   for (const path of ["/gallery", `/work?id=${w?.id}`, "/account", `/artist?s=${pub?.artist?.slug}`, "/submit", "/signin", "/join", "/admin/"]) {
     await pp.goto(BASE + path);
     await pp.waitForLoadState("networkidle");
+    if (process.env.SHOTS && path === "/gallery") await pp.locator(".cur").screenshot({ path: `${process.env.SHOTS}/phone-picker.png` }).catch(() => {});
+    if (path.startsWith("/work")) check("sold work: no currency picker", !(await pp.locator("[data-currency-wrap]").isVisible()));
+    if (process.env.SHOTS && path.startsWith("/work")) await pp.locator(".info").screenshot({ path: `${process.env.SHOTS}/phone-work-info.png` }).catch(() => {});
     await pageHealth(pp, `phone ${path}`, errors);
   }
 

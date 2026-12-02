@@ -19,7 +19,8 @@ $WRANGLER d1 migrations apply silkroute-catalog --local --persist-to "$STATE" >"
   || { cat "$STATE/migrate.log"; exit 1; }
 
 setsid $WRANGLER pages dev . --port "$PORT" --persist-to "$STATE" \
-  --binding ADMIN_DEV_EMAIL=admin@test.local --binding AUTH_SECRET=test-secret --binding TEST_PAYMENTS=1 --binding NOTIFY_EMAIL=curator@test.local >"$LOG" 2>&1 &
+  --binding ADMIN_DEV_EMAIL=admin@test.local --binding AUTH_SECRET=test-secret --binding TEST_PAYMENTS=1 --binding NOTIFY_EMAIL=curator@test.local \
+  --binding 'TEST_RATES={"INR":83.2,"EUR":0.92,"GBP":0.79,"PKR":278.5,"AED":3.6725,"JPY":150.4,"KWD":0.307}' >"$LOG" 2>&1 &
 PID=$!
 trap 'kill -- -$PID 2>/dev/null || true; rm -rf "$STATE"' EXIT
 

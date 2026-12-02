@@ -133,6 +133,12 @@ input::placeholder,textarea::placeholder{color:#A9A296}
 .w .why{margin-top:10px;font-family:var(--serif);font-style:italic;font-size:16px;color:var(--saffron)}
 .w .row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:6px}
 .w .price{font-family:var(--serif);font-size:19px;color:var(--ink)}
+.local{display:block;font-family:var(--sans);font-size:13px;color:var(--ink-3);margin-top:2px;font-weight:400}
+.local[hidden]{display:none}
+.fields label .local{letter-spacing:0;text-transform:none;font-size:13.5px}
+.cur{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--ink-3)}
+.cur select{font:inherit;color:var(--ink-2);background:transparent;border:0;border-bottom:1px solid var(--rule);padding:2px 0;max-width:220px}
+.cur[hidden]{display:none}
 .w .price.gone{color:var(--ink-3);font-style:italic;font-size:17px}
 .save{background:none;border:0;border-bottom:1px solid var(--rule);padding:2px 0;font:600 11px/1.4 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2);cursor:pointer}
 .save:hover{color:var(--saffron);border-color:var(--saffron)}

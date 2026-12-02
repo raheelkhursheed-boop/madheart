@@ -100,7 +100,7 @@
       <div class="fl">Framed?
         <div class="radios"><label><input type="radio" data-f="framed" value="yes"> Yes</label><label><input type="radio" data-f="framed" value="no" checked> No</label></div>
       </div>
-      <label>Your price, US dollars <span class="money"><input data-f="price" inputmode="numeric" placeholder="2,400" required></span></label>
+      <label>Your price, US dollars <span class="money"><input data-f="price" inputmode="numeric" placeholder="2,400" required></span><small class="local" data-prefix="That's about " hidden></small></label>
       <label class="full">About this work <textarea data-f="description" placeholder="What it is, how it was made, what it holds for you."></textarea></label>
       <div class="full fl">Photos <span class="opt" style="letter-spacing:.04em;text-transform:none;font-weight:400">up to 6 · the first is the cover</span>
         <label class="drop"><input type="file" accept="image/*" multiple><b>Add photos</b><span>Drop them here or choose from your device. Up to 6 per work.</span></label>
@@ -112,6 +112,7 @@
 </template>
 
 <script type="module" src="/links.js"></script>
+<script src="/shop.js"></script>
 <script>
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -181,6 +182,14 @@
     list.append(el);
     const input = $("input[type=file]", el), drop = $(".drop", el);
     input.onchange = () => { addFiles(b, input.files); input.value = ""; };
+    // Show what the US-dollar price comes to in the artist's own currency, as they type.
+    const price = $("[data-f=price]", el), approx = $(".local", el);
+    price.addEventListener("input", () => {
+      let s = price.value.replace(/^(us\s*\$|usd|\$)\s*/i, "").replace(/\s*(usd|dollars?)$/i, "").replace(/[,\s]/g, "");
+      const k = /k$/i.test(s); if (k) s = s.slice(0, -1);
+      const n = /^\d+(\.\d+)?$/.test(s) ? Number(s) * (k ? 1000 : 1) : 0;
+      if (n > 0) approx.dataset.usd = String(Math.round(n)); else { delete approx.dataset.usd; delete approx.dataset.painted; approx.hidden = true; }
+    });
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
     drop.ondragleave = () => drop.classList.remove("over");
     drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles(b, e.dataTransfer.files); };

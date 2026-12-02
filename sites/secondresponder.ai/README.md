@@ -30,3 +30,9 @@ This folder is the whole public site and its onboarding backend.
 1. Create a D1 database and apply `db/schema.sql`.
 2. Put its id in `wrangler.toml`.
 3. Deploy this folder as a Cloudflare Pages project, or run it locally with `npx wrangler pages dev .`.
+
+## Licence
+
+- Code: [Apache License 2.0](LICENSE).
+- Response protocols (`protocols.json`) and written content: [Creative Commons Attribution 4.0](LICENSE-PROTOCOLS). Use, adapt and share them, with credit to Second Responder.
+- Fonts: SIL Open Font License (see `fonts/OFL.txt`).

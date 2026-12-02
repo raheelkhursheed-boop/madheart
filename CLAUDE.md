@@ -16,7 +16,7 @@ Each site has its own Cloudflare Pages project connected to this repo, with its 
 
 ## Site files
 - `_headers` sets security headers (Cloudflare Pages format).
-- `functions/` holds Cloudflare Pages Functions. secondresponder.ai's waitlist forms post to `/api/waitlist`, which stores each sign-up in the Workers KV namespace `secondresponder-waitlist` (bound as `WAITLIST`). Read sign-ups in Cloudflare → Storage & databases → Workers KV.
+- `functions/` holds Cloudflare Pages Functions. secondresponder.ai's onboarding forms (`/join`) post to `/api/join`, which writes volunteers and partners to the D1 database `secondresponder` (binding `DB`); `/api/me` lets people see or delete their own record. Bindings are set in `sites/secondresponder.ai/wrangler.toml`, which is the source of truth (not the dashboard); preview branches write to `secondresponder-preview`. Schema: `sites/secondresponder.ai/db/schema.sql`. Sign-ups from before 30 Nov 2026 are in Workers KV `secondresponder-waitlist`.
 
 ## Adding a new project
 1. Add an entry to `sites.json` (domain, folder, Cloudflare project, check_text).

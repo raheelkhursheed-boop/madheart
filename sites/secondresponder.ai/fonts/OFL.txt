@@ -1,0 +1,2 @@
+Fonts: Public Sans (USWDS) and IBM Plex Mono, both under the SIL Open Font License 1.1.
+https://openfontlicense.org

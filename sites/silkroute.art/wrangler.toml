@@ -34,10 +34,12 @@ migrations_dir = "migrations"
 
 # The admin pages trust only Cloudflare Access. Set ACCESS_TEAM_DOMAIN to the
 # Zero Trust team domain, e.g. "https://silkroute.cloudflareaccess.com".
-# Until it is set, /admin answers "locked" (fails closed).
+# Until it is set, /admin answers "locked" (fails closed). Previews keep it empty, so their admin stays locked.
 # LAUNCH_STAGE is only the fallback; the live value is the launch_stage row in the settings table.
 [vars]
-ACCESS_TEAM_DOMAIN = ""
+ACCESS_TEAM_DOMAIN = "https://summer-block-3585.cloudflareaccess.com"
+# Audience tag of the "SilkRoute admin" Access app (silkroute.art/admin and www.silkroute.art/admin).
+ACCESS_AUD = "84902bd1a4a090947d14537ecf6175a9db2dfa6e7948a1ec03b090936c33e48d"
 LAUNCH_STAGE = "private"
 
 [env.preview]

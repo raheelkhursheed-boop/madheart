@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12100D">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shop.css">
+<title>An artist · silkroute.art</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+.page.wide{max-width:1400px}
+.who-is{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.who-is.no-pic{grid-template-columns:1fr}
+@media (max-width:760px){.who-is{grid-template-columns:1fr}}
+.portrait{width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--paper-2);display:block}
+.who-is h1{font-size:clamp(40px,5vw,64px);margin:10px 0 4px}
+.from{font-family:var(--serif);font-size:22px;color:var(--ink-2)}
+.statement{margin-top:24px;font-family:var(--serif);font-size:clamp(20px,1.8vw,24px);line-height:1.5;font-style:italic;max-width:46ch;white-space:pre-line}
+.bio{margin-top:20px;color:var(--ink-2);max-width:62ch;white-space:pre-line}
+.links{display:flex;gap:20px;flex-wrap:wrap;margin-top:18px;font-size:15px}
+.links a{text-decoration-color:var(--saffron);text-underline-offset:4px}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in">
+  <a class="brand" href="/"><img src="/markhor.svg" alt=""><span>silkroute<i>.art</i></span></a>
+  <nav class="who"><a href="/gallery">The gallery</a><a href="/account">Your account</a></nav>
+</div></header>
+
+<main class="page wide">
+  <div class="notice bad" id="msg" hidden></div>
+  <section class="who-is" id="who" hidden>
+    <img class="portrait" id="pic" alt="" hidden>
+    <div>
+      <p class="kicker">Artist</p>
+      <h1 id="name"></h1>
+      <p class="from" id="from"></p>
+      <p class="statement" id="statement"></p>
+      <p class="bio" id="bio"></p>
+      <p class="links" id="links"></p>
+    </div>
+  </section>
+
+  <section class="band" id="band" hidden>
+    <h2>Works on <em>SilkRoute</em></h2>
+    <p class="small" id="note" hidden>Prices show once the gallery opens to you.</p>
+    <div class="works" id="grid"></div>
+    <p class="quiet" id="none" hidden>New works from this artist are on their way.</p>
+  </section>
+  <footer class="foot"><a href="/gallery">The gallery</a><a href="/ai-policy.html">AI policy</a><a href="/first-purchase.html">First purchase</a><a href="/privacy.html">Privacy</a></footer>
+</main>
+
+<script src="/shop.js"></script>
+<script>
+(async () => {
+  const { api, esc, card, say, wireSave } = SR;
+  const $ = (q) => document.querySelector(q);
+  const msg = (m) => say($("#msg"), m, "bad");
+  const slug = new URLSearchParams(location.search).get("s") || "";
+
+  let d, saved = new Set();
+  try {
+    d = await api("/api/artists/" + encodeURIComponent(slug));
+  } catch (x) {
+    if (x.quiet) return;
+    return msg(x.status === 404 ? "We couldn't find this artist." : x.message);
+  }
+  if (d.prices_shown) {
+    try { saved = new Set((await api("/api/shortlist")).works.map((w) => w.id)); } catch { /* Save buttons still work */ }
+  }
+
+  const a = d.artist;
+  document.title = `${a.name} · silkroute.art`;
+  $("#name").textContent = a.name;
+  $("#from").textContent = [a.city, a.country].filter(Boolean).join(", ");
+  $("#statement").textContent = a.statement || "";
+  $("#bio").textContent = a.bio || "";
+  if (a.portrait) { $("#pic").src = a.portrait; $("#pic").alt = "Portrait of " + a.name; $("#pic").hidden = false; }
+  else $("#who").classList.add("no-pic");
+  const links = [];
+  const web = /^https?:\/\//i.test(a.website || "") ? a.website : a.website ? "https://" + a.website : "";
+  if (web) links.push(`<a href="${esc(web)}" rel="noopener" target="_blank">Website</a>`);
+  if (a.instagram) {
+    const handle = String(a.instagram).replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/.*$/, "");
+    if (/^[A-Za-z0-9._]{1,30}$/.test(handle)) links.push(`<a href="https://instagram.com/${esc(handle)}" rel="noopener" target="_blank">Instagram</a>`);
+  }
+  $("#links").innerHTML = links.join("");
+  $("#who").hidden = false;
+
+  const works = d.works; // the server leaves prices out when the gallery isn't open to this visitor
+  $("#grid").innerHTML = works.map((w) => card(w, { saved: saved.has(w.id) })).join("");
+  $("#none").hidden = works.length > 0;
+  $("#note").hidden = d.prices_shown || !works.length;
+  $("#band").hidden = false;
+  if (d.prices_shown) wireSave($("#grid"), saved, msg);
+})();
+</script>
+</body>
+</html>

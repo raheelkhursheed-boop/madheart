@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12100D">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shop.css">
+<title>Your account · silkroute.art</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+.state{margin-top:clamp(36px,5vw,56px);padding:clamp(22px,3vw,34px);background:#fff;border:1px solid var(--rule)}
+.state h2{font-size:clamp(28px,3vw,38px);margin:10px 0 10px}
+.state h2 em{font-style:italic;color:var(--saffron)}
+.state p{color:var(--ink-2);max-width:52ch}
+.counts{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px}
+.orders{margin-top:8px;border-top:1px solid var(--rule)}
+.order{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px 0;border-bottom:1px solid var(--rule)}
+.order img,.order .ph{width:72px;height:72px;object-fit:cover;background:var(--paper-2);display:block}
+.order h3{font-size:20px;margin:6px 0 2px}
+.order h3 i{font-style:italic}
+.order .r{text-align:right;font-size:15px}
+.order .r a{display:inline-block;margin-top:6px}
+@media (max-width:560px){.order{grid-template-columns:56px minmax(0,1fr)}.order img,.order .ph{width:56px;height:56px}.order .r{grid-column:2;text-align:left}}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:600;font-size:14.5px;margin-bottom:8px;padding:0}
+.picks{display:flex;flex-direction:column;gap:8px}
+.picks label{display:flex;gap:10px;align-items:baseline;font-size:15.5px;font-weight:400;cursor:pointer}
+.qs{display:grid;gap:26px;margin-top:18px}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in">
+  <a class="brand" href="/"><img src="/markhor.svg" alt=""><span>silkroute<i>.art</i></span></a>
+  <nav class="who"><button class="link" id="out" style="color:inherit;border-color:var(--saffron-lt)">Sign out</button></nav>
+</div></header>
+
+<main class="page">
+  <p class="kicker" id="kick">Your account</p>
+  <h1 id="h">Welcome</h1>
+  <p class="lede" id="email"></p>
+  <div class="notice bad" id="err" hidden></div>
+
+  <section class="state" id="waitlist" hidden>
+    <span class="chip submitted">On the waitlist</span>
+    <h2>You&rsquo;re on the <em>Journey</em></h2>
+    <p>We open the gallery to custodians a few at a time, so each work finds the right home. We&rsquo;ll email you when your place is confirmed. There&rsquo;s nothing more you need to do.</p>
+    <p class="small" style="margin-top:14px">Buying original art for the first time? Read <a href="/first-purchase.html">our honest rules for a first purchase</a>.</p>
+  </section>
+
+  <section class="state" id="approved" hidden>
+    <span class="chip published">Welcome in</span>
+    <h2>The gallery is <em>open</em> to you</h2>
+    <p>Every work is made by a human artist and verified for medium, size, date and provenance.</p>
+    <div class="actions"><a class="btn fill" href="/gallery">Open the gallery <span class="a" aria-hidden="true">&rarr;</span></a></div>
+  </section>
+
+  <section class="state" id="paused" hidden>
+    <span class="chip declined">Paused</span>
+    <h2>Your account is paused</h2>
+    <p>Reply to any SilkRoute email if you think this is a mistake.</p>
+  </section>
+
+  <section class="state" id="artist" hidden>
+    <span class="kicker">For artists</span>
+    <h2>Your <em>works</em></h2>
+    <p>See where each work stands with the curator, revise any work sent back, or send more.</p>
+    <div class="counts small" id="counts"></div>
+    <div class="actions"><a class="btn fill" id="a-link">Your submissions <span class="a" aria-hidden="true">&rarr;</span></a><a class="btn" id="a-more">Send more work</a></div>
+  </section>
+
+  <section class="sect" id="orders-s" hidden>
+    <h2>Your orders</h2>
+    <p class="small">Every work you&rsquo;ve held or bought, newest first.</p>
+    <div class="orders" id="orders"></div>
+  </section>
+
+  <section class="sect" id="saved-s" hidden>
+    <h2>Saved works</h2>
+    <p class="small">Works you&rsquo;ve saved from the gallery. Works that find another custodian drop off this list.</p>
+    <div class="works" id="saved-grid"></div>
+    <p class="quiet" id="saved-none" hidden>Nothing saved yet. Press Save on any work in <a href="/gallery">the gallery</a> to keep it here.</p>
+  </section>
+
+  <form class="sect" id="match" hidden>
+    <h2>Help us choose for you</h2>
+    <p class="small">Optional. Your answers help Raheel pick works to show you. Only the curator sees them.</p>
+    <div class="qs">
+      <fieldset><legend>Where are you starting from?</legend><div class="picks" id="q-stage"></div></fieldset>
+      <fieldset><legend>What are you looking for? Choose any.</legend><div class="picks" id="q-motivations"></div></fieldset>
+      <fieldset><legend>Roughly what would you spend on one work?</legend><div class="picks" id="q-budget"></div></fieldset>
+    </div>
+    <div class="actions"><button class="btn" type="submit">Save my answers</button><span class="small" id="match-saved" hidden>Saved. Thank you.</span></div>
+  </form>
+
+  <form class="sect" id="profile" hidden>
+    <h2>Your details</h2>
+    <p class="small">Only the curator sees these.</p>
+    <div class="fields">
+      <label for="name">Name<input id="name" name="name" maxlength="120" autocomplete="name"></label>
+      <label for="country">Country<input id="country" name="country" maxlength="80" autocomplete="country-name"></label>
+      <label class="full check" for="updates"><input id="updates" name="updates" type="checkbox" value="yes"> <span>Send me new artists and works, at most once a month.</span></label>
+    </div>
+    <div class="actions"><button class="btn" type="submit">Save</button><span class="small" id="saved" hidden>Saved.</span></div>
+  </form>
+
+  <footer class="foot"><a href="/">silkroute.art</a><a href="/ai-policy.html">AI policy</a><a href="/first-purchase.html">First purchase</a><a href="/privacy.html">Privacy</a></footer>
+</main>
+
+<script src="/shop.js"></script>
+<script>
+(async () => {
+  const $ = (s) => document.querySelector(s);
+  const { esc, usd, api, card, wireSave } = SR;
+  let me = null;
+  const call = async (method, body) => {
+    const r = await fetch("/api/me", { method, credentials: "same-origin", ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}) });
+    if (r.status === 401) { location.replace("/signin"); throw new Error("signed out"); }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "Something went wrong.");
+    return d;
+  };
+  const LABEL = { submitted: "with the curator", changes_requested: "changes requested", approved: "accepted", published: "on the gallery", declined: "not selected", held: "on the gallery", sold: "sold", shipped: "sold", delivered: "sold" };
+
+  const show = ({ member: m, artist: a }) => {
+    me = m;
+    $("#h").innerHTML = m.name ? "Welcome, <em>" + esc(m.name.split(" ")[0]) + "</em>" : "Welcome";
+    $("#email").textContent = m.email;
+    for (const s of ["waitlist", "approved", "paused"]) $("#" + s).hidden = m.status !== s;
+    if (a) {
+      $("#artist").hidden = false;
+      $("#a-link").href = a.link; $("#a-more").href = a.submit;
+      $("#counts").innerHTML = a.works.map((w) => "<span>" + w.n + " " + esc(LABEL[w.status] || w.status) + "</span>").join("");
+      if (m.status === "waitlist") $("#waitlist").hidden = true; // artists aren't waiting for anything
+    }
+    const f = $("#profile");
+    f.name.value = m.name || ""; f.country.value = m.country || ""; f.updates.checked = m.updates;
+    f.hidden = false;
+  };
+
+  const oops = (m) => { $("#err").textContent = m; $("#err").hidden = false; };
+  try { show(await call("GET")); } catch (e) { if (e.message !== "signed out") oops(e.message); return; }
+
+  // Orders, saved works and the matching questions load side by side; one failing doesn't hide the others.
+  const STATUS = {
+    pending_payment: ["Waiting for payment", "submitted"], paid: ["Paid, being prepared", "approved"],
+    shipped: ["On its way", "shipped"], delivered: ["In your care", "delivered"],
+    cancelled: ["Let go", ""], expired: ["Hold ran out", ""], refunded: ["Refunded", "declined"],
+  };
+  const when = (t) => (t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+  const orderRow = (o) => {
+    const it = o.items[0] || {};
+    const [label, chip] = STATUS[o.status] || [o.status, ""];
+    const more = o.items.length > 1 ? ` and ${o.items.length - 1} more` : "";
+    const action = o.status === "pending_payment"
+      ? `<a class="btn fill" href="/work?id=${encodeURIComponent(it.work_id)}&amp;order=${encodeURIComponent(o.id)}">Finish paying</a>`
+      : o.tracking ? `<span class="small">Tracking: ${esc(o.tracking)}</span>` : "";
+    return `<div class="order">
+      ${it.cover ? `<img src="${esc(it.cover)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
+      <div><span class="chip ${chip}">${esc(label)}</span>${o.test ? ' <span class="chip">Test</span>' : ""}
+        <h3><i>${esc(it.title)}</i>${more}</h3>
+        <p class="small">by ${esc(it.artist)} · ${esc(o.number)} · ${when(o.paid_at || o.created_at)}</p></div>
+      <div class="r"><div>${usd(o.total_usd)}</div><small class="local" data-usd="${o.total_usd}" hidden></small>${action}</div>
+    </div>`;
+  };
+  const loadOrders = async () => {
+    const { orders } = await api("/api/orders");
+    // Holds that were let go or ran out without payment are noise once they're a day old.
+    const keep = orders.filter((o) => !["cancelled", "expired"].includes(o.status) || Date.now() - Date.parse(o.created_at) < 864e5);
+    if (!keep.length) return;
+    $("#orders").innerHTML = keep.map(orderRow).join("");
+    $("#orders-s").hidden = false;
+  };
+
+  const loadSaved = async (stage) => {
+    if (!stage.gallery) return;
+    const { works } = await api("/api/shortlist");
+    const ids = new Set(works.map((w) => w.id));
+    $("#saved-grid").innerHTML = works.map((w) => card(w, { saved: true })).join("");
+    $("#saved-none").hidden = works.length > 0;
+    wireSave($("#saved-grid"), ids, oops);
+    $("#saved-s").hidden = false;
+  };
+
+  const WORDS = {
+    stage: { "first-time": "This would be my first original work", returning: "I own a few original works", seasoned: "I own many original works" },
+    motivations: { love: "A work I love living with", heritage: "Kashmir and Silk Road heritage", investment: "A work that may grow in value", space: "Something for a particular room", gift: "A gift for someone" },
+    budget_band: { "under-1k": "Under $1,000", "1k-5k": "$1,000 to $5,000", "5k-20k": "$5,000 to $20,000", "20k-plus": "Over $20,000", "prefer-not": "I'd rather not say" },
+  };
+  const choicesHtml = (key, list, type, chosen) => list.map((v) =>
+    `<label><input type="${type}" name="${key}" value="${esc(v)}"${chosen.includes(v) ? " checked" : ""}> <span>${esc(WORDS[key][v] || v)}</span></label>`).join("");
+  const drawMatch = ({ profile: p, choices: c }) => {
+    $("#q-stage").innerHTML = choicesHtml("stage", c.stage, "radio", [p.stage]);
+    $("#q-motivations").innerHTML = choicesHtml("motivations", c.motivations, "checkbox", p.motivations || []);
+    $("#q-budget").innerHTML = choicesHtml("budget_band", c.budget_band, "radio", [p.budget_band]);
+  };
+  const loadMatch = async () => {
+    if (me.status === "paused") return;
+    drawMatch(await api("/api/me/profile"));
+    $("#match").hidden = false;
+  };
+  $("#match").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, b = f.querySelector("button[type=submit]");
+    const pick = (n) => f.querySelector(`input[name=${n}]:checked`)?.value ?? null;
+    b.disabled = true;
+    try {
+      drawMatch(await api("/api/me/profile", { method: "POST", body: {
+        stage: pick("stage"), budget_band: pick("budget_band"),
+        motivations: [...f.querySelectorAll("input[name=motivations]:checked")].map((x) => x.value),
+      } }));
+      $("#match-saved").hidden = false; setTimeout(() => ($("#match-saved").hidden = true), 2500);
+    } catch (x) { if (!x.quiet) oops(x.message); }
+    b.disabled = false;
+  });
+
+  const stage = await api("/api/stage", { signin: false }).catch(() => ({ gallery: false }));
+  for (const r of await Promise.allSettled([loadOrders(), loadSaved(stage), loadMatch()])) {
+    if (r.status === "rejected" && !r.reason?.quiet) oops(r.reason?.message || "Something went wrong.");
+  }
+
+  $("#profile").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      show(await call("POST", { name: f.name.value, country: f.country.value, interest: me?.interest || "", updates: f.updates.checked }));
+      $("#saved").hidden = false; setTimeout(() => ($("#saved").hidden = true), 2500);
+    } catch (x) { $("#err").textContent = x.message; $("#err").hidden = false; }
+  });
+  $("#out").addEventListener("click", async () => {
+    await fetch("/api/auth/signout", { method: "POST", credentials: "same-origin" });
+    location.href = "/";
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/api/*", "/admin", "/admin/*", "/media/*", "/functions/*", "/migrations/*", "/dev/*", "/wrangler.toml", "/_routes.json"],
+  "exclude": []
+}

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12100D">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shop.css">
+<title>A work · silkroute.art</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+.page.wide{max-width:1400px}
+.piece{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+@media (max-width:860px){.piece{grid-template-columns:1fr}}
+.shots .main{width:100%;max-height:78vh;object-fit:contain;background:var(--paper-2);display:block}
+.shots .strip{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.shots .strip button{width:72px;height:72px;padding:0;border:1px solid transparent;background:var(--paper-2);cursor:pointer}
+.shots .strip button[aria-current=true]{border-color:var(--saffron)}
+.shots .strip img{width:100%;height:100%;object-fit:cover;display:block}
+.info h1{font-size:clamp(36px,4.4vw,56px);margin:10px 0 6px}
+.info h1 i{font-style:italic}
+.info .by{font-family:var(--serif);font-size:22px;color:var(--ink-2)}
+.info .by a{text-decoration-color:var(--saffron);text-underline-offset:4px}
+.facts{margin-top:22px;border-top:1px solid var(--rule)}
+.facts div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15.5px}
+.facts dt{color:var(--ink-3);font-size:11.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;padding-top:3px}
+.facts dd{margin:0;text-align:right}
+.about{margin-top:22px;color:var(--ink-2);white-space:pre-line}
+.cost{margin-top:26px;font-family:var(--serif);font-size:30px}
+.cost small{display:block;font-family:var(--sans);font-size:14px;color:var(--ink-2);margin-top:4px}
+.box{margin-top:28px;padding:clamp(20px,3vw,30px);background:#fff;border:1px solid var(--rule)}
+.box h2{font-size:28px;margin-bottom:6px}
+.box h2 em{font-style:italic;color:var(--saffron)}
+.sum div{display:flex;justify-content:space-between;padding:6px 0;font-size:15.5px}
+.sum .tot{border-top:1px solid var(--ink);margin-top:6px;padding-top:10px;font-weight:600}
+.clock{font-family:var(--serif);font-size:20px;color:var(--saffron)}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in">
+  <a class="brand" href="/"><img src="/markhor.svg" alt=""><span>silkroute<i>.art</i></span></a>
+  <nav class="who"><a href="/gallery">The gallery</a><a href="/account">Your account</a></nav>
+</div></header>
+
+<main class="page wide">
+  <div class="notice bad" id="msg" hidden></div>
+  <div class="piece" id="piece" hidden>
+    <div class="shots"><img class="main" id="shot" alt=""><div class="strip" id="strip"></div></div>
+    <div class="info">
+      <p class="kicker">Original work</p>
+      <h1 id="title"></h1>
+      <p class="by" id="by"></p>
+      <dl class="facts" id="facts"></dl>
+      <p class="about" id="about"></p>
+
+      <p class="cost" id="cost"></p>
+      <p class="cur" data-currency-wrap hidden>Also show prices in <select data-currency aria-label="Currency for approximate prices"></select></p>
+      <div class="actions" id="acts">
+        <button class="btn fill" id="buy" hidden>Make it yours <span class="a" aria-hidden="true">&rarr;</span></button>
+        <button class="btn" id="save">Save</button>
+      </div>
+      <p class="small" id="closed" hidden style="margin-top:14px">Buying online opens soon. To ask about this work now, reply to any SilkRoute email.</p>
+
+      <form class="box" id="ship" hidden>
+        <h2>Where should it <em>go</em>?</h2>
+        <p class="small">We hold the work for you for 30 minutes while you pay.</p>
+        <div class="fields">
+          <label class="full">Full name<input name="name" required maxlength="120" autocomplete="name"></label>
+          <label class="full">Address<input name="line1" required maxlength="200" autocomplete="address-line1"></label>
+          <label class="full">Address, line 2 <span class="opt">(optional)</span><input name="line2" maxlength="200" autocomplete="address-line2"></label>
+          <label>City<input name="city" required maxlength="120" autocomplete="address-level2"></label>
+          <label>State or region <span class="opt">(optional)</span><input name="region" maxlength="120" autocomplete="address-level1"></label>
+          <label>Postcode <span class="opt">(optional)</span><input name="postcode" maxlength="20" autocomplete="postal-code"></label>
+          <label>Country<input name="country" required maxlength="80" autocomplete="country-name"></label>
+          <label class="full">Phone, for the courier <span class="opt">(optional)</span><input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+        </div>
+        <div class="sum" id="quote" style="margin-top:22px"></div>
+        <div class="actions"><button class="btn fill" type="submit">Hold it for me <span class="a" aria-hidden="true">&rarr;</span></button><button class="link" type="button" id="ship-x">Not now</button></div>
+      </form>
+
+      <div class="box" id="pay" hidden>
+        <h2>Held for <em>you</em></h2>
+        <p class="clock" id="clock"></p>
+        <div class="sum" id="order-sum"></div>
+        <p class="notice" id="test-note" hidden>This is a test order on a preview. No money changes hands.</p>
+        <div class="actions"><button class="btn fill" id="pay-go"></button><button class="link" type="button" id="pay-x">Let it go</button></div>
+      </div>
+
+      <div class="box" id="done" hidden>
+        <span class="chip published">Paid</span>
+        <h2>It will soon be in your <em>care</em></h2>
+        <p>Thank you. Your receipt is on its way by email, and we will write again when the work ships, with tracking.</p>
+        <p class="small" id="done-no" style="margin-top:10px"></p>
+        <div class="actions"><a class="btn" href="/account">Your orders</a></div>
+      </div>
+    </div>
+  </div>
+  <footer class="foot"><a href="/gallery">The gallery</a><a href="/ai-policy.html">AI policy</a><a href="/first-purchase.html">First purchase</a><a href="/privacy.html">Privacy</a></footer>
+</main>
+
+<script src="/shop.js"></script>
+<script>
+(async () => {
+  const { api, esc, usd, size, say, isIndia } = SR;
+  const $ = (q) => document.querySelector(q);
+  const msg = (m, kind = "bad") => say($("#msg"), m, kind);
+  const id = new URLSearchParams(location.search).get("id") || "";
+  let work, stage, saved = false, order = null, tick;
+
+  try {
+    stage = await api("/api/stage", { signin: false });
+    if (!stage.gallery) return location.replace(stage.signed_in ? "/account" : "/signin?next=" + encodeURIComponent(location.pathname + location.search));
+    const d = await api("/api/works/" + encodeURIComponent(id));
+    work = d.work; saved = d.shortlisted;
+    show(d.photos);
+  } catch (x) { if (!x.quiet) msg(x.status === 404 ? "This work isn't on the gallery." : x.message); return; }
+
+  // Coming back from "Finish paying" on the account page: pick the held order up again.
+  const resume = new URLSearchParams(location.search).get("order");
+  if (resume) {
+    try {
+      const { order: o } = await api("/api/orders/" + encodeURIComponent(resume));
+      if (o.status === "pending_payment" && o.items.some((i) => i.work_id === work.id)) {
+        order = o; $("#acts").hidden = true; $("#test-note").hidden = !o.test; showOrder();
+      } else if (["paid", "shipped", "delivered"].includes(o.status)) {
+        $("#acts").hidden = true; $("#done-no").textContent = "Order " + o.number; $("#done").hidden = false;
+      } else msg("That hold has ended. If the work is still here, you can hold it again.", "");
+    } catch (x) { if (!x.quiet) msg(x.message); }
+  }
+
+  function show(photos) {
+    document.title = `${work.title} by ${work.artist.name} · silkroute.art`;
+    $("#title").innerHTML = `<i>${esc(work.title)}</i>${work.year ? ", " + esc(work.year) : ""}`;
+    $("#by").innerHTML = work.artist.slug ? `by <a href="/artist?s=${encodeURIComponent(work.artist.slug)}">${esc(work.artist.name)}</a>` : "by " + esc(work.artist.name);
+    const facts = [["Medium", work.medium], ["Size", size(work.size_cm)], ["Framed", work.framed ? "Yes" : "No"], ["From", [work.artist.city, work.artist.country].filter(Boolean).join(", ")]];
+    $("#facts").innerHTML = facts.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
+    $("#about").textContent = work.description || "";
+    const shot = $("#shot");
+    shot.src = photos[0] || work.cover || ""; shot.alt = `${work.title} by ${work.artist.name}`;
+    if (photos.length > 1) {
+      $("#strip").innerHTML = photos.map((p, i) => `<button type="button" data-src="${esc(p)}" aria-current="${i === 0}" aria-label="Photo ${i + 1}"><img src="${esc(p)}" alt=""></button>`).join("");
+      $("#strip").addEventListener("click", (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        shot.src = b.dataset.src;
+        $("#strip").querySelectorAll("button").forEach((x) => x.setAttribute("aria-current", x === b));
+      });
+    }
+    if (work.available) {
+      $("#cost").innerHTML = `${usd(work.price_usd)}<small class="local" data-usd="${work.price_usd}" hidden></small><small>Shipping ${usd(work.shipping_usd.india)} within India, ${usd(work.shipping_usd.international)} elsewhere. Any import duties are paid on arrival.</small>`;
+      $("#buy").hidden = !stage.buy;
+      $("#closed").hidden = stage.buy;
+    } else {
+      $("#cost").innerHTML = `<span style="font-style:italic;color:var(--ink-3)">${work.sold ? "Found its custodian" : "Being acquired by a custodian"}</span>`;
+      $("[data-currency-wrap]").dataset.off = "1"; $("[data-currency-wrap]").hidden = true; // no price to convert
+    }
+    setSave();
+    $("#piece").hidden = false;
+  }
+
+  function setSave() { $("#save").textContent = saved ? "✓ Saved" : "Save"; $("#save").setAttribute("aria-pressed", saved); }
+  $("#save").addEventListener("click", async () => {
+    try {
+      if (saved) await api("/api/shortlist?work_id=" + encodeURIComponent(work.id), { method: "DELETE" });
+      else await api("/api/shortlist", { method: "POST", body: { work_id: work.id } });
+      saved = !saved; setSave();
+    } catch (x) { if (!x.quiet) msg(x.message); }
+  });
+
+  const quote = () => {
+    const c = $("#ship").country.value;
+    const ship = isIndia(c) ? work.shipping_usd.india : work.shipping_usd.international;
+    $("#quote").innerHTML = `<div><span>The work</span><span>${usd(work.price_usd)}</span></div>
+      <div><span>Shipping ${c ? (isIndia(c) ? "within India" : "to " + esc(c)) : ""}</span><span>${c ? usd(ship) : "—"}</span></div>
+      <div class="tot"><span>Total</span><span>${c ? usd(work.price_usd + ship) : "—"}</span></div>
+      ${c ? `<p class="local" data-usd="${work.price_usd + ship}" data-prefix="About " hidden style="text-align:right"></p>` : ""}`;
+  };
+  $("#buy").addEventListener("click", () => { $("#ship").hidden = false; $("#acts").hidden = true; quote(); $("#ship").name.focus(); });
+  $("#ship-x").addEventListener("click", () => { $("#ship").hidden = true; $("#acts").hidden = false; });
+  $("#ship").country.addEventListener("input", quote);
+
+  $("#ship").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const b = e.target.querySelector("button[type=submit]"); b.disabled = true;
+    try {
+      const d = await api("/api/checkout", { method: "POST", body: { work_id: work.id, address: f } });
+      order = d.order;
+      $("#test-note").hidden = !d.payment.test;
+      $("#ship").hidden = true;
+      showOrder();
+      msg("");
+    } catch (x) { if (!x.quiet) msg(x.message); }
+    b.disabled = false;
+  });
+
+  function showOrder() {
+    $("#order-sum").innerHTML = `<div><span>Order</span><span>${esc(order.number)}</span></div>
+      <div><span>The work</span><span>${usd(order.subtotal_usd)}</span></div>
+      <div><span>Shipping</span><span>${usd(order.shipping_usd)}</span></div>
+      <div class="tot"><span>Total</span><span>${usd(order.total_usd)}</span></div>
+      <p class="local" data-usd="${order.total_usd}" data-prefix="About " hidden style="text-align:right"></p>
+      <p class="small" style="margin-top:10px">You pay in US dollars. If your card is in another currency, your bank converts it at its own rate.</p>`;
+    $("#pay-go").innerHTML = `Pay ${usd(order.total_usd)} <span class="a" aria-hidden="true">&rarr;</span>`;
+    $("#pay").hidden = false;
+    const end = Date.parse(order.hold_expires_at);
+    clearInterval(tick);
+    const draw = () => {
+      const left = Math.max(0, end - Date.now());
+      const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+      $("#clock").textContent = left ? `Yours to pay for in the next ${m}:${String(s).padStart(2, "0")}` : "The 30 minutes have run out.";
+      if (!left) { clearInterval(tick); $("#pay-go").disabled = true; }
+    };
+    draw(); tick = setInterval(draw, 1000);
+  }
+
+  $("#pay-go").addEventListener("click", async () => {
+    $("#pay-go").disabled = true;
+    try {
+      const d = await api(`/api/orders/${encodeURIComponent(order.id)}/pay`, { method: "POST" });
+      if (d.redirect_url) return location.assign(d.redirect_url);
+      clearInterval(tick);
+      $("#pay").hidden = true;
+      $("#done-no").textContent = "Order " + d.order.number;
+      $("#done").hidden = false;
+      $("#cost").innerHTML = '<span style="font-style:italic;color:var(--ink-3)">Found its custodian</span>';
+      $("[data-currency-wrap]").dataset.off = "1"; $("[data-currency-wrap]").hidden = true;
+    } catch (x) { if (!x.quiet) msg(x.message); $("#pay-go").disabled = false; }
+  });
+  $("#pay-x").addEventListener("click", async () => {
+    try { await api(`/api/orders/${encodeURIComponent(order.id)}/cancel`, { method: "POST" }); } catch (x) { if (!x.quiet) msg(x.message); }
+    clearInterval(tick);
+    $("#pay").hidden = true; $("#acts").hidden = false;
+  });
+})();
+</script>
+</body>
+</html>

@@ -114,7 +114,7 @@
   const $ = (q) => document.querySelector(q);
   const msg = (m, kind = "bad") => say($("#msg"), m, kind);
   const id = new URLSearchParams(location.search).get("id") || "";
-  let work, stage, saved = false, order = null, tick;
+  let work, stage, saved = false, order = null, tick, payInfo = {};
 
   try {
     stage = await api("/api/stage", { signin: false });
@@ -144,7 +144,7 @@
       else if (PAID.includes(o.status)) showDone(o);
       else if (o.status === "pending_payment" && q.get("paid") === "1") confirmPayment(o);
       else if (o.status === "pending_payment") {
-        order = o; $("#acts").hidden = true;
+        order = o; payInfo = { provider: o.provider, tax: false }; $("#acts").hidden = true;
         $("#test-note").textContent = o.provider === "stripe" ? STRIPE_TEST_NOTE : "This is a test order on a preview. No money changes hands.";
         $("#test-note").hidden = !o.test; showOrder();
       } else msg("That hold has ended. If the work is still here, you can hold it again.", "");
@@ -225,7 +225,7 @@
     const b = e.target.querySelector("button[type=submit]"); b.disabled = true;
     try {
       const d = await api("/api/checkout", { method: "POST", body: { work_id: work.id, address: f } });
-      order = d.order;
+      order = d.order; payInfo = d.payment;
       $("#test-note").textContent = d.payment.provider === "stripe" ? STRIPE_TEST_NOTE : "This is a test order on a preview. No money changes hands.";
       $("#test-note").hidden = !d.payment.test;
       $("#ship").hidden = true;
@@ -241,7 +241,9 @@
       <div><span>Shipping</span><span>${usd(order.shipping_usd)}</span></div>
       <div class="tot"><span>Total</span><span>${usd(order.total_usd)}</span></div>
       <p class="local" data-usd="${order.total_usd}" data-prefix="About " hidden style="text-align:right"></p>
-      <p class="small" style="margin-top:10px">You pay in US dollars. If your card is in another currency, your bank converts it at its own rate.</p>`;
+      <p class="small" style="margin-top:10px">${payInfo.provider === "stripe"
+        ? `You pay on Stripe's secure page, in US dollars or, where Stripe offers it, in your own currency at the rate it shows.${payInfo.tax ? " Sales tax or VAT, where it applies, is added there." : ""}`
+        : "You pay in US dollars. If your card is in another currency, your bank converts it at its own rate."}</p>`;
     $("#pay-go").innerHTML = `Pay ${usd(order.total_usd)} <span class="a" aria-hidden="true">&rarr;</span>`;
     $("#pay").hidden = false;
     const end = Date.parse(order.hold_expires_at);

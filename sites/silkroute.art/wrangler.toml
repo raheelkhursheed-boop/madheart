@@ -46,6 +46,9 @@ LAUNCH_STAGE = "private"
 # STRIPE_WEBHOOK_SECRET; without them buying stays closed. Real money moves only with live keys
 # and only from the preview launch stage on.
 PAYMENT_PROVIDER = "stripe"
+# Stripe Tax: "1" adds sales tax or VAT on Stripe's page where a registration is added in Stripe → Tax.
+# Turn on only after Stripe → Tax → Settings has the head office address, or checkout fails.
+STRIPE_TAX = "0"
 
 [env.preview]
 [[env.preview.kv_namespaces]]
@@ -70,3 +73,4 @@ TEST_PAYMENTS = "1"
 # With Stripe test keys (sk_test_…) set as Preview secrets, previews open Stripe's real checkout page in
 # test mode; without them, the built-in test provider confirms orders at once.
 PAYMENT_PROVIDER = "stripe"
+STRIPE_TAX = "0"

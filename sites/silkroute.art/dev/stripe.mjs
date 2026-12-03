@@ -11,6 +11,8 @@ const BASE = process.env.BASE || "http://localhost:8797";
 const LOG = process.env.LOG;
 const MOCK_PORT = Number(process.env.STRIPE_MOCK_PORT || 8796);
 const SECRET = process.env.STRIPE_WEBHOOK_SECRET || "whsec_local";
+// TAX=1: the wrangler under test has STRIPE_TAX = "1", and the stand-in charges 13% tax on top.
+const TAX = process.env.TAX === "1";
 let passes = 0, failures = 0;
 const check = (name, ok, detail) => {
   if (ok) { passes++; console.log(`  ok   ${name}`); }
@@ -41,10 +43,16 @@ const mock = createServer(async (req, res) => {
     const p = unflatten(new URLSearchParams(raw));
     const id = `cs_test_${++n}`;
     const items = Object.values(p.line_items || {});
+    const subtotal = items.reduce((a, i) => a + Number(i.price_data.unit_amount) * Number(i.quantity), 0);
+    const tax = p.automatic_tax?.enabled === "true" ? Math.round(subtotal * 0.13) : 0;
+    const allowed = Object.values(p.shipping_address_collection?.allowed_countries || {});
     const s = {
       id, object: "checkout.session", status: "open", livemode: false, url: `http://127.0.0.1:${MOCK_PORT}/pay/${id}`,
       success_url: p.success_url, cancel_url: p.cancel_url, expires_at: Number(p.expires_at), currency: "usd",
-      amount_total: items.reduce((a, i) => a + Number(i.price_data.unit_amount) * Number(i.quantity), 0),
+      amount_subtotal: subtotal, amount_total: subtotal + tax, total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: tax },
+      collected_information: allowed.length ? { shipping_details: { name: "Stripe Addressee",
+        address: { line1: "2 Checkout Lane", line2: null, city: allowed.includes("IN") ? "Srinagar" : "Lyon", state: null, postal_code: "190001",
+          country: allowed.includes("IN") ? "IN" : "FR" } } } : null,
       metadata: p.metadata, client_reference_id: p.client_reference_id, payment_intent: `pi_test_${n}`, params: p,
     };
     sessions.set(id, s);
@@ -144,7 +152,7 @@ async function main() {
   check("buying is open on a preview with Stripe test keys", r.data.buy === true, r.data);
   r = await cust("/api/checkout", { method: "POST", body: { work_id: works[0].id, address } });
   check("checkout holds the work and names Stripe in test mode", r.status === 201 && r.data.payment.provider === "stripe" && r.data.payment.test === true, r.data);
-  const order = r.data.order;
+  const order = r.data.order, r0 = r;
   const holdBefore = Date.parse(order.hold_expires_at);
 
   r = await cust(`/api/orders/${order.id}/pay`, { method: "POST" });
@@ -157,6 +165,17 @@ async function main() {
   check("the order is in the session's metadata and reference", p.metadata?.order_id === order.id && p.client_reference_id === order.id && p.payment_intent_data?.metadata?.order_id === order.id, p);
   check("the custodian's email is passed on", p.customer_email === email, p.customer_email);
   check("success and cancel bring them back to the work", p.success_url?.endsWith(`/work?id=${works[0].id}&order=${order.id}&paid=1`) && p.cancel_url?.endsWith(`/work?id=${works[0].id}&order=${order.id}`), p);
+  check("Stripe may show the price in the custodian's currency (Adaptive Pricing)", p.adaptive_pricing?.enabled === "true", p.adaptive_pricing);
+  if (TAX) {
+    check("checkout says tax is added on Stripe's page", r0.data.payment.tax === true, r0.data.payment);
+    check("Stripe Tax is on for the session", p.automatic_tax?.enabled === "true", p.automatic_tax);
+    check("prices are before tax (exclusive), the work as tangible goods", line(0).tax_behavior === "exclusive" && line(0).product_data?.tax_code === "txcd_99999999", line(0));
+    check("shipping carries Stripe's shipping tax code", line(1).tax_behavior === "exclusive" && line(1).product_data?.tax_code === "txcd_92010001", line(1));
+    check("an India order lets Stripe's page take only an Indian address", JSON.stringify(Object.values(p.shipping_address_collection?.allowed_countries || {})) === '["IN"]', p.shipping_address_collection);
+  } else {
+    check("checkout says no tax is added", r0.data.payment.tax === false, r0.data.payment);
+    check("without Stripe Tax the session asks for no tax and no address", !p.automatic_tax && !p.shipping_address_collection && !line(0).tax_behavior && !line(0).product_data?.tax_code, p);
+  }
   check("the session lasts at least Stripe's 30 minutes", Number(p.expires_at) * 1000 >= Date.now() + 30 * 60e3 - 5e3, p.expires_at);
   check("the call carries the secret key and an idempotency key", calls.at(-1).auth === "Bearer sk_test_local" && calls.at(-1).key === `silkroute-${order.id}-first`, calls.at(-1));
   r = await cust(`/api/orders/${order.id}`);
@@ -200,6 +219,13 @@ async function main() {
   check("the genuine event is accepted", r.status === 200, r);
   r = await cust(`/api/orders/${order.id}`);
   check("the order is paid, in test mode, by Stripe", r.data.order.status === "paid" && r.data.order.test === true && r.data.order.provider === "stripe", r.data.order);
+  if (TAX) {
+    check("the order records Stripe's 13% tax on top of the total", r.data.order.tax_usd === 198.9 && r.data.order.charged_usd === 1728.9 && r.data.order.total_usd === 1530, r.data.order);
+    check("the order ships to the address given on Stripe's page", r.data.order.ship_to.line1 === "2 Checkout Lane" && r.data.order.ship_to.country === "India" && r.data.order.ship_to.name === "Stripe Addressee", r.data.order.ship_to);
+    check("the receipt shows the tax and what was charged", await emailed(email, "Sales tax or VAT US$198.90, so US$1,728.90 was charged in all"));
+  } else {
+    check("no tax is recorded and the typed address stands", r.data.order.tax_usd === 0 && r.data.order.charged_usd === 1530 && r.data.order.ship_to.line1 === "1 Boulevard Road", r.data.order);
+  }
   r = await cust(`/api/works/${works[0].id}`);
   check("the work is sold", r.data.work?.sold === true || r.data.work?.available === false, r.data.work);
   check("the custodian gets a [Test] receipt", await emailed(email, `[Test] Your SilkRoute order ${order.number}`));
@@ -212,6 +238,10 @@ async function main() {
   const order2 = r.data.order;
   r = await cust(`/api/orders/${order2.id}/pay`, { method: "POST" });
   const s2 = [...sessions.values()].find((s) => s.metadata?.order_id === order2.id);
+  if (TAX) {
+    const allowed2 = Object.values(s2?.params.shipping_address_collection?.allowed_countries || {});
+    check("an international order lets Stripe's page take any address but India's", !allowed2.includes("IN") && allowed2.includes("FR") && allowed2.includes("US") && allowed2.length > 200, allowed2.length);
+  }
   check("international shipping is its own line, 9000 cents", s2?.params.line_items?.[1]?.price_data?.unit_amount === "9000" && s2?.params.line_items?.[1]?.price_data?.product_data?.name === "International shipping", s2?.params);
   r = await cust(`/api/orders/${order2.id}/cancel`, { method: "POST" });
   check("letting go cancels the order", r.status === 200 && r.data.order.status === "cancelled", r.data);
@@ -250,6 +280,9 @@ async function main() {
     await f.locator("[name=country]").fill("india.");
     await f.locator("button[type=submit]").click();
     await page.waitForSelector("#pay:not([hidden])", { timeout: 10000 }).catch(() => {});
+    const note = await page.textContent("#order-sum");
+    check("the order explains paying on Stripe's page, maybe in local currency", note.includes("Stripe's secure page") && note.includes("your own currency"), note);
+    check(TAX ? "the order says tax is added on Stripe's page" : "the order says nothing about tax", note.includes("Sales tax or VAT") === TAX, note);
     check("the held order shows the Stripe test-card note", (await page.textContent("#test-note")).includes("4242 4242 4242 4242") && await page.isVisible("#test-note"));
     await page.click("#pay-go");
     await page.waitForURL(/\/pay\/cs_test_/, { timeout: 10000 }).catch(() => {});

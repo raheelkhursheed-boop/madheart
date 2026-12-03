@@ -95,7 +95,14 @@ export async function startCheckout(env, member, work, address, testMode) {
 }
 
 // Records a successful payment. Idempotent for the same provider reference.
-export async function markPaid(env, order, { provider, ref, amount, test, actor }) {
+// "IN" → "India". Stripe gives ISO country codes; the shop shows and ships by name.
+export function countryName(code) {
+  try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code; } catch { return code; }
+}
+
+// tax: sales tax or VAT the provider collected on top of the total. ship_to: the address the provider's page
+// collected (and taxed by), which replaces the one typed in the shop.
+export async function markPaid(env, order, { provider, ref, amount, test, actor, tax = 0, ship_to = null }) {
   const db = env.DB;
   const t = now();
   if (ref) {
@@ -115,9 +122,15 @@ export async function markPaid(env, order, { provider, ref, amount, test, actor 
   const items = (await db.prepare("SELECT work_id FROM order_items WHERE order_id = ?").bind(order.id).all()).results;
   try {
     await db.batch([
-    payment.bind(newId("pay"), order.id, provider, ref || null, amount, test ? 1 : 0, null, t, t),
+    payment.bind(newId("pay"), order.id, provider, ref || null, amount, test ? 1 : 0,
+      tax > 0 || ship_to ? JSON.stringify({ tax_usd: tax, charged_usd: Math.round((amount + tax) * 100) / 100, ship_to }) : null, t, t),
     db.prepare("UPDATE orders SET status = 'paid', payment_provider = ?, payment_ref = ?, paid_at = ?, updated_at = ? WHERE id = ?")
       .bind(provider, ref || null, t, t, order.id),
+    ...(ship_to ? [db.prepare(
+      `UPDATE orders SET ship_name = COALESCE(?, ship_name), ship_line1 = COALESCE(?, ship_line1), ship_line2 = ?,
+         ship_city = COALESCE(?, ship_city), ship_region_name = ?, ship_postcode = ?, ship_country = ? WHERE id = ?`
+    ).bind(ship_to.name, ship_to.line1, ship_to.line2, ship_to.city, ship_to.region, ship_to.postcode,
+      countryName(ship_to.country), order.id)] : []),
     ...items.map((i) => db.prepare("UPDATE works SET status = 'sold', updated_at = ? WHERE id = ?").bind(t, i.work_id)),
     db.prepare("UPDATE holds SET released_at = ?, release_reason = 'paid' WHERE order_id = ? AND released_at IS NULL").bind(t, order.id),
     ]);
@@ -156,7 +169,9 @@ export async function orderView(db, order) {
      FROM order_items i JOIN artists a ON a.id = i.artist_id WHERE i.order_id = ?`
   ).bind(order.id).all()).results;
   const hold = await db.prepare("SELECT expires_at FROM holds WHERE order_id = ? AND released_at IS NULL").bind(order.id).first();
+  const tax = await orderTax(db, order.id);
   return {
+    tax_usd: tax, charged_usd: Math.round((order.total_usd + tax) * 100) / 100,
     id: order.id, number: order.number, status: order.status, test: Boolean(order.test_mode), provider: order.payment_provider || null,
     subtotal_usd: order.subtotal_usd, shipping_usd: order.shipping_usd, total_usd: order.total_usd, currency: order.currency || "USD",
     ship_to: {
@@ -182,7 +197,15 @@ export async function ownOrder(request, env, id) {
   return { m, order };
 }
 
-const usd = (n) => `US$${Number(n).toLocaleString("en-US")}`;
+const usd = (n) => `US$${Number(n).toLocaleString("en-US", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+// Tax collected with the order's payment (0 when none, or before it is paid).
+export async function orderTax(db, orderId) {
+  const p = await db.prepare(
+    "SELECT detail FROM payments WHERE order_id = ? AND status = 'succeeded' AND detail LIKE '{%' ORDER BY created_at DESC LIMIT 1"
+  ).bind(orderId).first();
+  try { return Number(JSON.parse(p?.detail || "{}").tax_usd) || 0; } catch { return 0; }
+}
 
 async function orderEmailFacts(db, orderId) {
   const order = await db.prepare(
@@ -192,13 +215,16 @@ async function orderEmailFacts(db, orderId) {
     "SELECT i.title, a.name AS artist FROM order_items i JOIN artists a ON a.id = i.artist_id WHERE i.order_id = ?"
   ).bind(orderId).all()).results;
   const works = items.map((i) => `"${i.title}" by ${i.artist}`).join(", ");
-  return { order, works, test: order.test_mode ? "[Test] " : "" };
+  const tax = await orderTax(db, orderId);
+  const taxLine = tax > 0
+    ? `\nSales tax or VAT ${usd(tax)}, so ${usd(Math.round((order.total_usd + tax) * 100) / 100)} was charged in all.` : "";
+  return { order, works, taxLine, test: order.test_mode ? "[Test] " : "" };
 }
 
 // Emails the custodian a receipt and tells the curator. Never throws: a failed email must not undo a sale.
 export async function notifyPaid(env, orderId) {
   try {
-    const { order, works, test } = await orderEmailFacts(env.DB, orderId);
+    const { order, works, taxLine, test } = await orderEmailFacts(env.DB, orderId);
     await sendEmail(env, {
       to: order.email,
       subject: `${test}Your SilkRoute order ${order.number}`,
@@ -207,7 +233,7 @@ export async function notifyPaid(env, orderId) {
 Thank you. ${works} will soon be in your care.
 
 Order ${order.number}
-Total ${usd(order.total_usd)}, including ${usd(order.shipping_usd)} shipping to ${order.ship_country}.
+Total ${usd(order.total_usd)}, including ${usd(order.shipping_usd)} shipping to ${order.ship_country}.${taxLine}
 
 We will write again when it ships, with tracking. You can see your order at https://silkroute.art/account
 
@@ -219,7 +245,7 @@ ${SIGN_OFF}`,
         reply_to: order.email,
         subject: `${test}Sold: ${works} (${order.number})`,
         text: `${works} has found its custodian: ${order.member_name || order.email} (${order.email}).
-Total ${usd(order.total_usd)} (${usd(order.subtotal_usd)} + ${usd(order.shipping_usd)} shipping to ${order.ship_city}, ${order.ship_country}).
+Total ${usd(order.total_usd)} (${usd(order.subtotal_usd)} + ${usd(order.shipping_usd)} shipping to ${order.ship_city}, ${order.ship_country}).${taxLine}
 Paid via ${order.payment_provider}${order.payment_ref ? `, reference ${order.payment_ref}` : ""}.
 
 Ship it from https://silkroute.art/admin

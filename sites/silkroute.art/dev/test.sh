@@ -45,21 +45,26 @@ else
 fi
 fi
 
-# Stripe Checkout, on a second throwaway wrangler that has Stripe test keys and talks to a local
-# stand-in for Stripe's API (dev/stripe.mjs serves it on STRIPE_PORT). Nothing reaches Stripe.
-PORT2=$((PORT - 2)); STRIPE_PORT=$((PORT - 3))
-STATE2="$(mktemp -d)"; LOG2="$STATE2/wrangler.log"
-$WRANGLER d1 migrations apply silkroute-catalog --local --persist-to "$STATE2" >"$STATE2/migrate.log" 2>&1 \
-  || { cat "$STATE2/migrate.log"; exit 1; }
-setsid $WRANGLER pages dev . --port "$PORT2" --persist-to "$STATE2" \
-  --binding ADMIN_DEV_EMAIL=admin@test.local --binding AUTH_SECRET=test-secret --binding TEST_PAYMENTS=1 --binding NOTIFY_EMAIL=curator@test.local \
-  --binding STRIPE_SECRET_KEY=sk_test_local --binding STRIPE_WEBHOOK_SECRET=whsec_local --binding "STRIPE_API=http://127.0.0.1:$STRIPE_PORT" \
-  --binding 'TEST_RATES={"INR":83.2}' >"$LOG2" 2>&1 &
-PID2=$!
-trap '[ -n "$PID" ] && kill -- -$PID 2>/dev/null; kill -- -$PID2 2>/dev/null; rm -rf "$STATE" "$STATE2"' EXIT
-for _ in $(seq 1 60); do
-  curl -sf "http://localhost:$PORT2/api/stage" >/dev/null 2>&1 && break
-  sleep 1
-done
-echo; echo "Stripe payments"
-BASE="http://localhost:$PORT2" LOG="$LOG2" STRIPE_MOCK_PORT="$STRIPE_PORT" STRIPE_WEBHOOK_SECRET=whsec_local node "$SITE/dev/stripe.mjs"
+# Stripe Checkout, on throwaway wranglers that have Stripe test keys and talk to a local stand-in for
+# Stripe's API (dev/stripe.mjs serves it). Nothing reaches Stripe. Run once without Stripe Tax, once with.
+PIDS=""; STATES=""
+trap '[ -n "$PID" ] && kill -- -$PID 2>/dev/null; for p in $PIDS; do kill -- -$p 2>/dev/null; done; rm -rf "$STATE" $STATES' EXIT
+stripe_run() { # $1 port offset, $2 STRIPE_TAX value, $3 title
+  local port=$((PORT - $1)) mock=$((PORT - $1 - 1)) state log
+  state="$(mktemp -d)"; log="$state/wrangler.log"; STATES="$STATES $state"
+  $WRANGLER d1 migrations apply silkroute-catalog --local --persist-to "$state" >"$state/migrate.log" 2>&1 \
+    || { cat "$state/migrate.log"; exit 1; }
+  setsid $WRANGLER pages dev . --port "$port" --persist-to "$state" \
+    --binding ADMIN_DEV_EMAIL=admin@test.local --binding AUTH_SECRET=test-secret --binding TEST_PAYMENTS=1 --binding NOTIFY_EMAIL=curator@test.local \
+    --binding STRIPE_SECRET_KEY=sk_test_local --binding STRIPE_WEBHOOK_SECRET=whsec_local --binding "STRIPE_API=http://127.0.0.1:$mock" \
+    --binding "STRIPE_TAX=$2" --binding 'TEST_RATES={"INR":83.2}' >"$log" 2>&1 &
+  PIDS="$PIDS $!"
+  for _ in $(seq 1 60); do
+    curl -sf "http://localhost:$port/api/stage" >/dev/null 2>&1 && break
+    sleep 1
+  done
+  echo; echo "$3"
+  BASE="http://localhost:$port" LOG="$log" STRIPE_MOCK_PORT="$mock" STRIPE_WEBHOOK_SECRET=whsec_local TAX="$2" node "$SITE/dev/stripe.mjs"
+}
+stripe_run 2 0 "Stripe payments"
+stripe_run 4 1 "Stripe payments with Stripe Tax"

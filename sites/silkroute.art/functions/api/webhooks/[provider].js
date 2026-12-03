@@ -1,6 +1,6 @@
 // POST /api/webhooks/:provider — payment confirmations from the payment provider (Stripe).
 // The provider's webhook() checks the signature; anything it doesn't vouch for is refused.
-// A payment counts only if it is in US dollars, for the order's exact total, and in the same mode
+// A payment counts only if it is in US dollars, for the order's exact total before tax, and in the same mode
 // as the order (Stripe test payments confirm only test orders, live payments only real ones).
 // Anything that needs a person (a late payment, a mismatch) is logged and emailed to the curator.
 import { json, fail, logEvent } from "../../_lib/util.js";
@@ -37,7 +37,10 @@ export async function onRequestPost({ params, request, env, waitUntil }) {
     return json({ ok: true });
   }
 
-  const res = await markPaid(env, order, { provider: name, ref: event.ref, amount: event.amount_usd, test: event.test, actor });
+  const res = await markPaid(env, order, {
+    provider: name, ref: event.ref, amount: event.amount_usd, test: event.test, actor,
+    tax: Number(event.tax_usd) || 0, ship_to: event.ship_to || null,
+  });
   if (res.ok && !res.duplicate) waitUntil(notifyPaid(env, order.id));
   if (res.late) {
     waitUntil(tellCurator(env, `Refund needed: late payment for ${order.number}`,

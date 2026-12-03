@@ -2,7 +2,8 @@
 // Each provider implements:
 //   mode(env)                          → "live" | "test" | null, from the keys it was given
 //   start(env, order, request, member) → { redirect_url } to send the custodian to the hosted checkout
-//   webhook(env, request)              → { order_id, ref, amount_usd, currency, status, test }, { ignore: true },
+//   webhook(env, request)              → { order_id, ref, amount_usd (before tax), tax_usd?, currency, status, test,
+//                                        ship_to? }, { ignore: true },
 //                                        or null when the request isn't genuinely from the provider
 //   abandon(env, order)                → closes an open checkout page (best effort)
 // PAYMENT_PROVIDER names the provider in use.

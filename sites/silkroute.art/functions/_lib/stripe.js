@@ -5,6 +5,10 @@
 //   PAYMENT_PROVIDER = "stripe"                       (wrangler.toml)
 //   STRIPE_SECRET_KEY      secret. sk_live_… on silkroute.art, sk_test_… on previews (restricted rk_… keys work too)
 //   STRIPE_WEBHOOK_SECRET  secret. whsec_… of the endpoint https://<site>/api/webhooks/stripe
+//   STRIPE_TAX = "1"       turns on Stripe Tax (wrangler.toml). Needs the head office address in Stripe's Tax
+//                          settings first. Tax is added on top of the price (exclusive) and only where a
+//                          registration is added in Stripe → Tax → Registrations; elsewhere it is zero.
+//   STRIPE_TAX_CODE        optional product tax code for the works (default txcd_99999999, tangible goods).
 // The key decides the mode: a test key never moves money and only works where TEST_PAYMENTS = "1".
 import { now } from "./util.js";
 
@@ -43,6 +47,20 @@ async function call(env, method, path, params, idempotencyKey) {
 
 const cents = (usd) => Math.round(Number(usd) * 100);
 
+export const taxOn = (env) => env.STRIPE_TAX === "1";
+const SHIPPING_TAX_CODE = "txcd_92010001";
+// Every country Stripe Checkout can collect a shipping address for (its allowed_countries list).
+export const STRIPE_COUNTRIES = ("AC AD AE AF AG AI AL AM AO AQ AR AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR " +
+  "BS BT BV BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CV CW CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FO " +
+  "FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IS IT JE JM JO JP KE " +
+  "KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MK ML MM MN MO MQ MR MS MT MU MV MW MX " +
+  "MY MZ NA NC NE NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PY QA RE RO RS RU RW SA SB SC SD SE SG " +
+  "SH SI SJ SK SL SM SN SO SR SS ST SV SX SZ TA TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE " +
+  "VG VN VU WF WS XK YE YT ZA ZM ZW").split(" ");
+// Stripe taxes goods where they are delivered, so with tax on its page asks for the shipping address,
+// limited to the region the custodian already paid shipping for.
+export const shipCountries = (region) => (region === "india" ? ["IN"] : STRIPE_COUNTRIES.filter((c) => c !== "IN"));
+
 // → { redirect_url } to Stripe's checkout page for this order. Reuses an open session, so a second
 // click or "Finish paying" goes back to the same page instead of opening a second way to pay.
 export async function start(env, order, request, member) {
@@ -61,17 +79,18 @@ export async function start(env, order, request, member) {
 
   const origin = new URL(request.url).origin;
   const back = `${origin}/work?id=${encodeURIComponent(items[0].work_id)}&order=${encodeURIComponent(order.id)}`;
+  const tax = taxOn(env);
+  const price = (usd, name, taxCode) => ({
+    currency: "usd", unit_amount: cents(usd), product_data: { name, tax_code: tax ? taxCode : undefined },
+    tax_behavior: tax ? "exclusive" : undefined,
+  });
   const lines = items.map((i) => ({
-    quantity: 1,
-    price_data: { currency: "usd", unit_amount: cents(i.price_usd), product_data: { name: `${i.title}, by ${i.artist}` } },
+    quantity: 1, price_data: price(i.price_usd, `${i.title}, by ${i.artist}`, env.STRIPE_TAX_CODE || "txcd_99999999"),
   }));
   if (order.shipping_usd > 0) {
     lines.push({
       quantity: 1,
-      price_data: {
-        currency: "usd", unit_amount: cents(order.shipping_usd),
-        product_data: { name: order.ship_region === "india" ? "Shipping within India" : "International shipping" },
-      },
+      price_data: price(order.shipping_usd, order.ship_region === "india" ? "Shipping within India" : "International shipping", SHIPPING_TAX_CODE),
     });
   }
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_MINUTES * 60;
@@ -84,6 +103,10 @@ export async function start(env, order, request, member) {
     metadata: meta,
     payment_intent_data: { metadata: meta, description: `SilkRoute order ${order.number}` },
     submit_type: "pay",
+    // Stripe's page may show the price in the custodian's own currency; the order and webhook stay in US dollars.
+    adaptive_pricing: { enabled: true },
+    automatic_tax: tax ? { enabled: true } : undefined,
+    shipping_address_collection: tax ? { allowed_countries: shipCountries(order.ship_region) } : undefined,
     success_url: `${back}&paid=1`,
     cancel_url: back,
     expires_at: expiresAt,
@@ -133,7 +156,8 @@ export async function verifySignature(secret, header, body, nowSeconds = Math.fl
   return sigs.some((s) => sameText(s, want));
 }
 
-// → { order_id, ref, amount_usd, currency, status, test } | { ignore: true } | null when not genuinely from Stripe.
+// → { order_id, ref, amount_usd, tax_usd, currency, status, test, ship_to } | { ignore: true } | null when not
+// genuinely from Stripe. amount_usd is what was paid before tax, to compare with the order total.
 export async function webhook(env, request) {
   const body = await request.text();
   if (!(await verifySignature(env.STRIPE_WEBHOOK_SECRET, request.headers.get("stripe-signature"), body))) return null;
@@ -146,12 +170,21 @@ export async function webhook(env, request) {
     "checkout.session.async_payment_failed": "failed",
   }[event.type];
   if (!status || s.object !== "checkout.session") return { ignore: true };
+  const taxCents = Number(s.total_details?.amount_tax) || 0;
+  // Where Stripe's page collected the address (tax on). Newer API versions nest it under collected_information.
+  const sd = s.collected_information?.shipping_details || s.shipping_details || null;
+  const a = sd?.address;
   return {
     order_id: s.metadata?.order_id || s.client_reference_id,
     ref: s.payment_intent || s.id,
-    amount_usd: Number(s.amount_total) / 100,
+    amount_usd: (Number(s.amount_total) - taxCents) / 100,
+    tax_usd: taxCents / 100,
     currency: String(s.currency || "").toLowerCase(),
     status,
     test: !event.livemode,
+    ship_to: a && a.country ? {
+      name: sd.name || null, line1: a.line1 || null, line2: a.line2 || null, city: a.city || null,
+      region: a.state || null, postcode: a.postal_code || null, country: a.country,
+    } : null,
   };
 }

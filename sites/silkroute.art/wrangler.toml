@@ -4,6 +4,11 @@
 #
 # Top level = production (silkroute.art). [env.preview] = every branch preview, which uses
 # its own database and KV namespaces so tests never touch live data.
+#
+# Secrets are not in this file. Set them in the dashboard (Settings > Variables and Secrets) for
+# BOTH Production and Preview: RESEND_API_KEY (sign-in codes and notices), AUTH_SECRET, NOTIFY_EMAIL.
+# A preview without RESEND_API_KEY answers "Sign-in by email isn't switched on yet".
+# A new secret only reaches deployments made after it was saved.
 name = "silkroute-art"
 pages_build_output_dir = "./"
 compatibility_date = "2026-11-01"

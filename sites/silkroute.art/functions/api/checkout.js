@@ -1,6 +1,6 @@
 // POST /api/checkout { work_id, address: { name, line1, line2?, city, region?, postcode?, country, phone? } }
 // Holds the work for 30 minutes and opens an order. Shipping is India or international by country.
-// → { order, payment: { provider, test } }. Next step: POST /api/orders/:id/pay
+// → { order, payment: { provider, test, tax } }. Next step: POST /api/orders/:id/pay
 import { json, fail, text } from "../_lib/util.js";
 import { currentMember, sameOrigin } from "../_lib/auth.js";
 import { launchStage, canBuy } from "../_lib/stage.js";
@@ -35,5 +35,6 @@ export async function onRequestPost({ request, env }) {
 
   const res = await startCheckout(env, m, work, address, provider.test);
   if (res.error) return fail(res.error, res.status);
-  return json({ order: res.order, payment: { provider: provider.name, test: provider.test } }, 201);
+  const tax = provider.name === "stripe" && env.STRIPE_TAX === "1";
+  return json({ order: res.order, payment: { provider: provider.name, test: provider.test, tax } }, 201);
 }

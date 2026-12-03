@@ -1,19 +1,19 @@
-// POST /api/webhooks/:provider — payment confirmations from Stripe or Razorpay, once one is added.
+// POST /api/webhooks/:provider — payment confirmations from the payment provider (Stripe).
 // The provider's webhook() checks the signature; anything it doesn't vouch for is refused.
+// What counts as a valid payment is decided in _lib/apply-payment.js, shared with the check the
+// work page makes when the custodian returns from the provider's page.
 import { json, fail } from "../../_lib/util.js";
-import { markPaid, notifyPaid } from "../../_lib/checkout.js";
-import { LIVE_PROVIDERS } from "../../_lib/payments.js";
+import { webhookProvider } from "../../_lib/payments.js";
+import { applyPayment } from "../../_lib/apply-payment.js";
 
 export async function onRequestPost({ params, request, env, waitUntil }) {
   const name = String(params.provider || "");
-  const impl = Object.prototype.hasOwnProperty.call(LIVE_PROVIDERS, name) ? LIVE_PROVIDERS[name] : null;
-  if (!impl || env.PAYMENT_PROVIDER !== name) return fail("Not found", 404);
+  const impl = webhookProvider(env, name);
+  if (!impl) return fail("Not found", 404);
   const event = await impl.webhook(env, request);
   if (!event) return fail("Bad signature", 400);
-  if (event.status !== "succeeded") return json({ ok: true });
-  const order = await env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(event.order_id).first();
-  if (!order) return fail("Unknown order", 404);
-  const res = await markPaid(env, order, { provider: name, ref: event.ref, amount: event.amount_usd, test: false, actor: `webhook:${name}` });
-  if (res.ok && !res.duplicate) waitUntil(notifyPaid(env, order.id));
+  if (event.ignore || event.status !== "succeeded") return json({ ok: true });
+  // The answer is 200 even when the payment isn't applied, so the provider stops retrying.
+  await applyPayment(env, name, event, waitUntil);
   return json({ ok: true });
 }

@@ -89,6 +89,12 @@
         <div class="actions"><button class="btn fill" id="pay-go"></button><button class="link" type="button" id="pay-x">Let it go</button></div>
       </div>
 
+      <div class="box" id="confirm" hidden>
+        <h2>Confirming your <em>payment</em></h2>
+        <p id="confirm-text">Thank you. This usually takes a few seconds.</p>
+        <div class="actions"><a class="btn" href="/account">Your orders</a></div>
+      </div>
+
       <div class="box" id="done" hidden>
         <span class="chip published">Paid</span>
         <h2>It will soon be in your <em>care</em></h2>
@@ -108,27 +114,60 @@
   const $ = (q) => document.querySelector(q);
   const msg = (m, kind = "bad") => say($("#msg"), m, kind);
   const id = new URLSearchParams(location.search).get("id") || "";
-  let work, stage, saved = false, order = null, tick;
+  let work, stage, saved = false, order = null, tick, payInfo = {}, myOrder = null;
 
   try {
     stage = await api("/api/stage", { signin: false });
     if (!stage.gallery) return location.replace(stage.signed_in ? "/account" : "/signin?next=" + encodeURIComponent(location.pathname + location.search));
     const d = await api("/api/works/" + encodeURIComponent(id));
-    work = d.work; saved = d.shortlisted;
+    work = d.work; saved = d.shortlisted; myOrder = d.my_order || null;
     show(d.photos);
   } catch (x) { if (!x.quiet) msg(x.status === 404 ? "This work isn't on the gallery." : x.message); return; }
 
-  // Coming back from "Finish paying" on the account page: pick the held order up again.
-  const resume = new URLSearchParams(location.search).get("order");
+  const STRIPE_TEST_NOTE = "This is a test order on a preview, so Stripe opens in test mode. Pay with the card 4242 4242 4242 4242, any future date and any CVC. No money changes hands.";
+  const PAID = ["paid", "shipped", "delivered"];
+  const showDone = (o) => {
+    clearInterval(tick);
+    for (const b of ["#acts", "#ship", "#pay", "#confirm"]) $(b).hidden = true;
+    $("#done-no").textContent = "Order " + o.number; $("#done").hidden = false;
+    $("#cost").innerHTML = '<span style="font-style:italic;color:var(--ink-3)">Found its custodian</span>';
+    $("[data-currency-wrap]").dataset.off = "1"; $("[data-currency-wrap]").hidden = true;
+  };
+
+  // Back from "Finish paying" on the account page, or from the payment page: pick the order up again.
+  const q = new URLSearchParams(location.search);
+  // Their own hold on this work is picked up too, even without the link.
+  const resume = q.get("order") || myOrder;
   if (resume) {
     try {
       const { order: o } = await api("/api/orders/" + encodeURIComponent(resume));
-      if (o.status === "pending_payment" && o.items.some((i) => i.work_id === work.id)) {
-        order = o; $("#acts").hidden = true; $("#test-note").hidden = !o.test; showOrder();
-      } else if (["paid", "shipped", "delivered"].includes(o.status)) {
-        $("#acts").hidden = true; $("#done-no").textContent = "Order " + o.number; $("#done").hidden = false;
+      if (!o.items.some((i) => i.work_id === work.id)) msg("That order is for another work.", "");
+      else if (PAID.includes(o.status)) showDone(o);
+      else if (o.status === "pending_payment" && q.get("paid") === "1") confirmPayment(o);
+      else if (o.status === "pending_payment") {
+        order = o; payInfo = { provider: o.provider, tax: false }; $("#acts").hidden = true;
+        $("#test-note").textContent = o.provider === "stripe" ? STRIPE_TEST_NOTE : "This is a test order on a preview. No money changes hands.";
+        $("#test-note").hidden = !o.test; showOrder();
       } else msg("That hold has ended. If the work is still here, you can hold it again.", "");
     } catch (x) { if (!x.quiet) msg(x.message); }
+  }
+
+  // The payment page sends people back before its confirmation reaches us: wait for it, briefly.
+  async function confirmPayment(o) {
+    $("#acts").hidden = true; $("#confirm").hidden = false;
+    const until = Date.now() + 90e3;
+    while (Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 2000));
+      try {
+        const { order: fresh } = await api("/api/orders/" + encodeURIComponent(o.id));
+        if (PAID.includes(fresh.status)) return showDone(fresh);
+        if (fresh.status !== "pending_payment") {
+          $("#confirm").hidden = true;
+          return msg("This order ended before the payment reached us. If you were charged, we will refund you in full; we have been told.", "");
+        }
+      } catch { /* keep waiting */ }
+    }
+    $("#confirm-text").textContent = "Your payment is taking longer than usual to confirm. We will email your receipt as soon as it does, and you can check Your orders at any time.";
   }
 
   function show(photos) {
@@ -153,7 +192,7 @@
       $("#buy").hidden = !stage.buy;
       $("#closed").hidden = stage.buy;
     } else {
-      $("#cost").innerHTML = `<span style="font-style:italic;color:var(--ink-3)">${work.sold ? "Found its custodian" : "Being acquired by a custodian"}</span>`;
+      $("#cost").innerHTML = `<span style="font-style:italic;color:var(--ink-3)">${work.sold ? "Found its custodian" : myOrder ? "Held for you" : "Being acquired by a custodian"}</span>`;
       $("[data-currency-wrap]").dataset.off = "1"; $("[data-currency-wrap]").hidden = true; // no price to convert
     }
     setSave();
@@ -187,7 +226,8 @@
     const b = e.target.querySelector("button[type=submit]"); b.disabled = true;
     try {
       const d = await api("/api/checkout", { method: "POST", body: { work_id: work.id, address: f } });
-      order = d.order;
+      order = d.order; payInfo = d.payment;
+      $("#test-note").textContent = d.payment.provider === "stripe" ? STRIPE_TEST_NOTE : "This is a test order on a preview. No money changes hands.";
       $("#test-note").hidden = !d.payment.test;
       $("#ship").hidden = true;
       showOrder();
@@ -202,7 +242,9 @@
       <div><span>Shipping</span><span>${usd(order.shipping_usd)}</span></div>
       <div class="tot"><span>Total</span><span>${usd(order.total_usd)}</span></div>
       <p class="local" data-usd="${order.total_usd}" data-prefix="About " hidden style="text-align:right"></p>
-      <p class="small" style="margin-top:10px">You pay in US dollars. If your card is in another currency, your bank converts it at its own rate.</p>`;
+      <p class="small" style="margin-top:10px">${payInfo.provider === "stripe"
+        ? `You pay on Stripe's secure page, in US dollars or, where Stripe offers it, in your own currency at the rate it shows.${payInfo.tax ? " Sales tax or VAT, where it applies, is added there." : ""}`
+        : "You pay in US dollars. If your card is in another currency, your bank converts it at its own rate."}</p>`;
     $("#pay-go").innerHTML = `Pay ${usd(order.total_usd)} <span class="a" aria-hidden="true">&rarr;</span>`;
     $("#pay").hidden = false;
     const end = Date.parse(order.hold_expires_at);
@@ -221,12 +263,7 @@
     try {
       const d = await api(`/api/orders/${encodeURIComponent(order.id)}/pay`, { method: "POST" });
       if (d.redirect_url) return location.assign(d.redirect_url);
-      clearInterval(tick);
-      $("#pay").hidden = true;
-      $("#done-no").textContent = "Order " + d.order.number;
-      $("#done").hidden = false;
-      $("#cost").innerHTML = '<span style="font-style:italic;color:var(--ink-3)">Found its custodian</span>';
-      $("[data-currency-wrap]").dataset.off = "1"; $("[data-currency-wrap]").hidden = true;
+      showDone(d.order);
     } catch (x) { if (!x.quiet) msg(x.message); $("#pay-go").disabled = false; }
   });
   $("#pay-x").addEventListener("click", async () => {

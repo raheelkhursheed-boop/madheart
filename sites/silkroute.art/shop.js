@@ -1,7 +1,7 @@
 // silkroute.art: small helpers shared by the gallery, work, artist and account pages.
 window.SR = (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const usd = (n) => (n == null ? "" : "$" + Number(n).toLocaleString("en-US"));
+  const usd = (n) => (n == null ? "" : "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }));
   const size = (s) => {
     const v = [s?.height, s?.width, s?.depth].filter((x) => x != null);
     return v.length ? v.join(" × ") + " cm" : "";

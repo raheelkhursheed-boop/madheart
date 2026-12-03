@@ -1,4 +1,5 @@
-// GET /api/works/:id → { work, photos, shortlisted } — one work on the gallery.
+// GET /api/works/:id → { work, photos, shortlisted, my_order } — one work on the gallery.
+// my_order: the signed-in custodian's own unpaid order holding this work, so the page can pick it up.
 import { json, fail } from "../../_lib/util.js";
 import { currentMember } from "../../_lib/auth.js";
 import { launchStage, canSeeGallery } from "../../_lib/stage.js";
@@ -16,6 +17,12 @@ export async function onRequestGet({ params, request, env }) {
   const shortlisted = m
     ? Boolean(await env.DB.prepare("SELECT 1 AS y FROM shortlist WHERE member_id = ? AND work_id = ?").bind(m.id, row.id).first())
     : false;
-  return json({ work: publicWork(row), photos: photos.map((p) => `/media/${p.id}`), shortlisted },
+  const mine = m && row.status === "held"
+    ? await env.DB.prepare(
+        `SELECT o.id FROM orders o JOIN order_items i ON i.order_id = o.id
+         WHERE i.work_id = ? AND o.member_id = ? AND o.status = 'pending_payment' ORDER BY o.created_at DESC LIMIT 1`
+      ).bind(row.id, m.id).first()
+    : null;
+  return json({ work: publicWork(row), photos: photos.map((p) => `/media/${p.id}`), shortlisted, my_order: mine ? mine.id : null },
     200, { "cache-control": "private, no-store" });
 }

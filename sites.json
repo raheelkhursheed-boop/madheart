@@ -15,7 +15,7 @@
       "folder": "sites/secondresponder.ai",
       "cloudflare_project": "secondresponder-ai",
       "preview_url": "https://secondresponder-ai.pages.dev",
-      "forms": "functions/api/waitlist.js -> Workers KV secondresponder-waitlist (binding WAITLIST)",
+      "forms": "functions/api/join.js + me.js -> D1 secondresponder (binding DB; preview branches use secondresponder-preview). Bindings live in sites/secondresponder.ai/wrangler.toml. Old waitlist: KV secondresponder-waitlist (binding WAITLIST)",
       "check_text": "No one should face a disaster alone"
     },
     {

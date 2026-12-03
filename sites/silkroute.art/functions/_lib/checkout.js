@@ -2,6 +2,7 @@
 import { now, newId, logEvent, fail } from "./util.js";
 import { currentMember } from "./auth.js";
 import { sendEmail, SIGN_OFF } from "./email.js";
+import { providerFor } from "./payments.js";
 
 export const HOLD_MINUTES = 30;
 export const MAX_OPEN_HOLDS = 3; // per custodian
@@ -141,6 +142,9 @@ export async function cancelOrder(env, order, reason, actor) {
     db.prepare("UPDATE holds SET released_at = ?, release_reason = ? WHERE order_id = ? AND released_at IS NULL").bind(t, reason, order.id),
   ]);
   for (const i of items) await logEvent(db, i.work_id, "released", { order: order.number, reason }, actor);
+  // Close the provider's payment page too, so nobody pays for a work that is back on sale.
+  const p = providerFor(order);
+  if (p?.abandon) await p.abandon(env, order);
   return { ok: true };
 }
 
@@ -153,7 +157,7 @@ export async function orderView(db, order) {
   ).bind(order.id).all()).results;
   const hold = await db.prepare("SELECT expires_at FROM holds WHERE order_id = ? AND released_at IS NULL").bind(order.id).first();
   return {
-    id: order.id, number: order.number, status: order.status, test: Boolean(order.test_mode),
+    id: order.id, number: order.number, status: order.status, test: Boolean(order.test_mode), provider: order.payment_provider || null,
     subtotal_usd: order.subtotal_usd, shipping_usd: order.shipping_usd, total_usd: order.total_usd, currency: order.currency || "USD",
     ship_to: {
       name: order.ship_name, line1: order.ship_line1, line2: order.ship_line2, city: order.ship_city,

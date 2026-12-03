@@ -85,6 +85,31 @@ async function main() {
   check("previews at the private stage: test payments", paymentProvider({ TEST_PAYMENTS: "1" }, "private")?.test === true);
   check("preview stage without a provider: buying closed", paymentProvider({ TEST_PAYMENTS: "1" }, "preview") === null);
   check("unknown provider name is ignored", paymentProvider({ PAYMENT_PROVIDER: "toString" }, "public") === null);
+  const { webhookProvider } = await import("../functions/_lib/payments.js");
+  const live = { PAYMENT_PROVIDER: "stripe", STRIPE_SECRET_KEY: "sk_live_x" };
+  const testKeys = { PAYMENT_PROVIDER: "stripe", STRIPE_SECRET_KEY: "sk_test_x" };
+  check("Stripe with no key: buying closed", paymentProvider({ PAYMENT_PROVIDER: "stripe" }, "public") === null);
+  check("Stripe live key at the private stage: no real money", paymentProvider(live, "private") === null);
+  check("Stripe live key from the preview stage: live payments", paymentProvider(live, "preview")?.test === false && paymentProvider(live, "public")?.name === "stripe");
+  check("Stripe test key on a preview: Stripe in test mode", paymentProvider({ ...testKeys, TEST_PAYMENTS: "1" }, "private")?.name === "stripe" && paymentProvider({ ...testKeys, TEST_PAYMENTS: "1" }, "private")?.test === true);
+  check("Stripe test key on silkroute.art: buying closed", paymentProvider(testKeys, "private") === null && paymentProvider(testKeys, "public") === null);
+  check("Stripe test key never takes live payments", paymentProvider({ ...testKeys, TEST_PAYMENTS: "1" }, "public") === null);
+  check("restricted live keys work", paymentProvider({ PAYMENT_PROVIDER: "stripe", STRIPE_SECRET_KEY: "rk_live_x" }, "public")?.test === false);
+  check("webhook: test keys answer only where test payments are allowed", webhookProvider(testKeys, "stripe") === null && webhookProvider({ ...testKeys, TEST_PAYMENTS: "1" }, "stripe")?.mode === "test");
+  check("webhook: other provider names are refused", webhookProvider(live, "razorpay") === null && webhookProvider(live, "stripe")?.mode === "live");
+
+  console.log("Stripe signatures (unit)");
+  const { verifySignature } = await import("../functions/_lib/stripe.js");
+  const { createHmac } = await import("node:crypto");
+  const t0 = 1_800_000_000, body = '{"id":"evt_1"}';
+  const sig = (secret, t, b) => createHmac("sha256", secret).update(`${t}.${b}`).digest("hex");
+  check("a genuine signature passes", await verifySignature("whsec_a", `t=${t0},v1=${sig("whsec_a", t0, body)}`, body, t0 + 10));
+  check("a second v1 (secret rotation) passes", await verifySignature("whsec_a", `t=${t0},v1=${"0".repeat(64)},v1=${sig("whsec_a", t0, body)}`, body, t0));
+  check("another secret fails", !(await verifySignature("whsec_a", `t=${t0},v1=${sig("whsec_b", t0, body)}`, body, t0)));
+  check("a changed body fails", !(await verifySignature("whsec_a", `t=${t0},v1=${sig("whsec_a", t0, body)}`, body + " ", t0)));
+  check("an old timestamp (replay) fails", !(await verifySignature("whsec_a", `t=${t0},v1=${sig("whsec_a", t0, body)}`, body, t0 + 301)));
+  check("missing header or secret fails", !(await verifySignature("whsec_a", null, body, t0)) && !(await verifySignature("", `t=${t0},v1=${sig("", t0, body)}`, body, t0)));
+  check("garbage header fails", !(await verifySignature("whsec_a", "v1=abc", body, t0)) && !(await verifySignature("whsec_a", "nonsense", body, t0)));
 
   console.log("Website addresses (unit)");
   const { webUrl } = await import("../functions/_lib/util.js");

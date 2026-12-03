@@ -114,13 +114,13 @@
   const $ = (q) => document.querySelector(q);
   const msg = (m, kind = "bad") => say($("#msg"), m, kind);
   const id = new URLSearchParams(location.search).get("id") || "";
-  let work, stage, saved = false, order = null, tick, payInfo = {};
+  let work, stage, saved = false, order = null, tick, payInfo = {}, myOrder = null;
 
   try {
     stage = await api("/api/stage", { signin: false });
     if (!stage.gallery) return location.replace(stage.signed_in ? "/account" : "/signin?next=" + encodeURIComponent(location.pathname + location.search));
     const d = await api("/api/works/" + encodeURIComponent(id));
-    work = d.work; saved = d.shortlisted;
+    work = d.work; saved = d.shortlisted; myOrder = d.my_order || null;
     show(d.photos);
   } catch (x) { if (!x.quiet) msg(x.status === 404 ? "This work isn't on the gallery." : x.message); return; }
 
@@ -136,7 +136,8 @@
 
   // Back from "Finish paying" on the account page, or from the payment page: pick the order up again.
   const q = new URLSearchParams(location.search);
-  const resume = q.get("order");
+  // Their own hold on this work is picked up too, even without the link.
+  const resume = q.get("order") || myOrder;
   if (resume) {
     try {
       const { order: o } = await api("/api/orders/" + encodeURIComponent(resume));
@@ -191,7 +192,7 @@
       $("#buy").hidden = !stage.buy;
       $("#closed").hidden = stage.buy;
     } else {
-      $("#cost").innerHTML = `<span style="font-style:italic;color:var(--ink-3)">${work.sold ? "Found its custodian" : "Being acquired by a custodian"}</span>`;
+      $("#cost").innerHTML = `<span style="font-style:italic;color:var(--ink-3)">${work.sold ? "Found its custodian" : myOrder ? "Held for you" : "Being acquired by a custodian"}</span>`;
       $("[data-currency-wrap]").dataset.off = "1"; $("[data-currency-wrap]").hidden = true; // no price to convert
     }
     setSave();

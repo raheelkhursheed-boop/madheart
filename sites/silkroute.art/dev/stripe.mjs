@@ -146,6 +146,11 @@ async function main() {
   const member = (await admin("/admin/api/members")).data.members.find((m) => m.email === email);
   await admin(`/admin/api/members/${member.id}`, { method: "POST", body: { status: "approved", notify: false } });
   const address = { name: "Stripe Custodian", line1: "1 Boulevard Road", city: "Srinagar", country: "India" };
+  const rival = client(), otherEmail = `stripe-other-${run}@test.local`;
+  await rival("/api/auth/start", { method: "POST", body: { mode: "join", email: otherEmail, name: "Other Custodian" } });
+  await rival("/api/auth/verify", { method: "POST", body: { email: otherEmail, code: await codeFor(otherEmail) } });
+  const otherMember = (await admin("/admin/api/members")).data.members.find((m) => m.email === otherEmail);
+  await admin(`/admin/api/members/${otherMember.id}`, { method: "POST", body: { status: "approved", notify: false } });
 
   console.log("Stripe Checkout (test mode, local stand-in for Stripe)");
   let r = await cust("/api/stage");
@@ -153,6 +158,10 @@ async function main() {
   r = await cust("/api/checkout", { method: "POST", body: { work_id: works[0].id, address } });
   check("checkout holds the work and names Stripe in test mode", r.status === 201 && r.data.payment.provider === "stripe" && r.data.payment.test === true, r.data);
   const order = r.data.order, r0 = r;
+  r = await cust(`/api/works/${works[0].id}`);
+  check("the work page knows the hold is the custodian's own", r.data.my_order === order.id && r.data.work.available === false, r.data);
+  r = await rival(`/api/works/${works[0].id}`);
+  check("another custodian sees the hold but not the order", r.status === 200 && r.data.my_order === null && r.data.work.available === false, r.data);
   const holdBefore = Date.parse(order.hold_expires_at);
 
   r = await cust(`/api/orders/${order.id}/pay`, { method: "POST" });
@@ -284,6 +293,9 @@ async function main() {
     check("the order explains paying on Stripe's page, maybe in local currency", note.includes("Stripe's secure page") && note.includes("your own currency"), note);
     check(TAX ? "the order says tax is added on Stripe's page" : "the order says nothing about tax", note.includes("Sales tax or VAT") === TAX, note);
     check("the held order shows the Stripe test-card note", (await page.textContent("#test-note")).includes("4242 4242 4242 4242") && await page.isVisible("#test-note"));
+    await page.goto(`${BASE}/work?id=${works[2].id}`);
+    await page.waitForSelector("#pay:not([hidden])", { timeout: 10000 }).catch(() => {});
+    check("opening the work again picks up their own hold", await page.isVisible("#pay") && (await page.textContent("#cost")).includes("Held for you"), await page.textContent("#cost"));
     await page.click("#pay-go");
     await page.waitForURL(/\/pay\/cs_test_/, { timeout: 10000 }).catch(() => {});
     check("Pay goes to Stripe's checkout page", /\/pay\/cs_test_/.test(page.url()), page.url());

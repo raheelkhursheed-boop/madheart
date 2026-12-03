@@ -5,6 +5,7 @@
 //   webhook(env, request)              → { order_id, ref, amount_usd (before tax), tax_usd?, currency, status, test,
 //                                        ship_to? }, { ignore: true },
 //                                        or null when the request isn't genuinely from the provider
+//   confirm(env, order)                → the payment as webhook() gives it, asked of the provider directly, or null
 //   abandon(env, order)                → closes an open checkout page (best effort)
 // PAYMENT_PROVIDER names the provider in use.
 //

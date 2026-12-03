@@ -16,7 +16,13 @@ const TAX = process.env.TAX === "1";
 let passes = 0, failures = 0;
 const check = (name, ok, detail) => {
   if (ok) { passes++; console.log(`  ok   ${name}`); }
-  else { failures++; console.log(`  FAIL ${name}${detail ? `\n       ${JSON.stringify(detail).slice(0, 500)}` : ""}`); }
+  else {
+    failures++; console.log(`  FAIL ${name}${detail ? `\n       ${JSON.stringify(detail).slice(0, 500)}` : ""}`);
+    if (detail?.status >= 500 && LOG) { // the server's own error, from wrangler's log
+      const errs = readFileSync(LOG, "utf8").split("\n").filter((l) => /Error|error:/.test(l));
+      console.log(errs.slice(-5).map((l) => "       " + l).join("\n"));
+    }
+  }
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -54,6 +60,7 @@ const mock = createServer(async (req, res) => {
         address: { line1: "2 Checkout Lane", line2: null, city: allowed.includes("IN") ? "Srinagar" : "Lyon", state: null, postal_code: "190001",
           country: allowed.includes("IN") ? "IN" : "FR" } } } : null,
       metadata: p.metadata, client_reference_id: p.client_reference_id, payment_intent: `pi_test_${n}`, params: p,
+      payment_status: "unpaid",
     };
     sessions.set(id, s);
     return send(200, s);
@@ -125,16 +132,16 @@ async function main() {
   const run = Date.now().toString(36);
   const anon = client(), admin = client(), cust = client(), hook = client();
 
-  // Three published works by one artist (US$1,500 + US$30 India / US$90 abroad), and an approved custodian.
+  // Four published works by one artist (US$1,500 + US$30 India / US$90 abroad), and an approved custodian.
   const form = new FormData();
-  const fields = { name: "Stripe Artist", email: `stripe-${run}@test.local`, city: "Srinagar", country: "India", bio: "Weaves light.", consent: "yes", work_count: "3" };
-  for (let i = 0; i < 3; i++) Object.assign(fields, { [`works[${i}][title]`]: `Pay ${i} ${run}`, [`works[${i}][price]`]: "900", [`works[${i}][human_made]`]: "yes" });
+  const fields = { name: "Stripe Artist", email: `stripe-${run}@test.local`, city: "Srinagar", country: "India", bio: "Weaves light.", consent: "yes", work_count: "4" };
+  for (let i = 0; i < 4; i++) Object.assign(fields, { [`works[${i}][title]`]: `Pay ${i} ${run}`, [`works[${i}][price]`]: "900", [`works[${i}][human_made]`]: "yes" });
   for (const [k, v] of Object.entries(fields)) form.set(k, v);
-  for (let i = 0; i < 3; i++) form.append(`works[${i}][photos]`, new Blob([PNG], { type: "image/png" }), "p.png");
+  for (let i = 0; i < 4; i++) form.append(`works[${i}][photos]`, new Blob([PNG], { type: "image/png" }), "p.png");
   const sub = await anon("/api/submit", { method: "POST", form });
   if (sub.status >= 300) throw new Error(`submit failed: ${JSON.stringify(sub.data)}`);
   const works = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const w = (await admin("/admin/api/works")).data.works.find((x) => x.title === `Pay ${i} ${run}`);
     await admin(`/admin/api/works/${w.id}`, { method: "POST", body: { action: "approve", price_usd: 1500, ship_india_usd: 30, ship_intl_usd: 90 } });
     await admin(`/admin/api/works/${w.id}`, { method: "POST", body: { action: "publish" } });
@@ -266,6 +273,29 @@ async function main() {
   const ghost = event("checkout.session.completed", { ...s2, id: "cs_test_ghost", metadata: { order_id: "o_nope" }, client_reference_id: "o_nope" });
   r = await hook("/api/webhooks/stripe", { method: "POST", body: ghost.body, headers: ghost.headers });
   check("a payment for an unknown order is acknowledged and reported", r.status === 200 && await emailed("curator@test.local", "Payment for an unknown order"), r);
+
+  console.log("Paid on Stripe's page, with no webhook");
+  r = await cust("/api/checkout", { method: "POST", body: { work_id: works[3].id, address } });
+  const order4 = r.data.order;
+  await cust(`/api/orders/${order4.id}/pay`, { method: "POST" });
+  const s4 = [...sessions.values()].find((s) => s.metadata?.order_id === order4.id);
+  r = await cust(`/api/orders/${order4.id}`);
+  check("an unpaid Stripe page leaves the order waiting", r.data.order.status === "pending_payment", r.data.order);
+  const right = s4.amount_total;
+  Object.assign(s4, { status: "complete", payment_status: "paid", amount_total: 100 });
+  r = await cust(`/api/orders/${order4.id}`);
+  await cust(`/api/orders/${order4.id}`);
+  check("a paid page for the wrong amount is not applied when the custodian returns", r.data.order.status === "pending_payment", r.data.order);
+  check("the curator hears about it once, however often the page asks", await emailed("curator@test.local", `Payment not applied to ${order4.number}`)
+    && readFileSync(LOG, "utf8").split(`Payment not applied to ${order4.number}`).length - 1 === 1);
+  s4.amount_total = right;
+  r = await cust(`/api/orders/${order4.id}`);
+  check("returning from a paid Stripe page marks the order paid without the webhook", r.data.order.status === "paid" && r.data.order.provider === "stripe", r.data.order);
+  check("the custodian gets the receipt", await emailed(email, `Your SilkRoute order ${order4.number}`));
+  const after = event("checkout.session.completed", s4);
+  r = await hook("/api/webhooks/stripe", { method: "POST", body: after.body, headers: after.headers });
+  const pays4 = (await admin(`/admin/api/orders/${order4.id}`)).data;
+  check("the webhook arriving afterwards changes nothing", r.status === 200 && (pays4.payments || []).filter((x) => x.status === "succeeded").length === 1, pays4.payments);
 
   // ---- The work page in a browser: pay, go to Stripe, come back before and after the webhook. ----
   let chromium;

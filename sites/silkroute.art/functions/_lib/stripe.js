@@ -156,8 +156,30 @@ export async function verifySignature(secret, header, body, nowSeconds = Math.fl
   return sigs.some((s) => sameText(s, want));
 }
 
-// → { order_id, ref, amount_usd, tax_usd, currency, status, test, ship_to } | { ignore: true } | null when not
-// genuinely from Stripe. amount_usd is what was paid before tax, to compare with the order total.
+// A Checkout Session as the payment it records:
+// → { order_id, ref, amount_usd, tax_usd, currency, status, test, ship_to }. amount_usd is what was paid
+// before tax, to compare with the order total.
+function fromSession(s, livemode, status) {
+  const taxCents = Number(s.total_details?.amount_tax) || 0;
+  // Where Stripe's page collected the address (tax on). Newer API versions nest it under collected_information.
+  const sd = s.collected_information?.shipping_details || s.shipping_details || null;
+  const a = sd?.address;
+  return {
+    order_id: s.metadata?.order_id || s.client_reference_id,
+    ref: s.payment_intent || s.id,
+    amount_usd: (Number(s.amount_total) - taxCents) / 100,
+    tax_usd: taxCents / 100,
+    currency: String(s.currency || "").toLowerCase(),
+    status,
+    test: !livemode,
+    ship_to: a && a.country ? {
+      name: sd.name || null, line1: a.line1 || null, line2: a.line2 || null, city: a.city || null,
+      region: a.state || null, postcode: a.postal_code || null, country: a.country,
+    } : null,
+  };
+}
+
+// → the payment as above | { ignore: true } | null when not genuinely from Stripe.
 export async function webhook(env, request) {
   const body = await request.text();
   if (!(await verifySignature(env.STRIPE_WEBHOOK_SECRET, request.headers.get("stripe-signature"), body))) return null;
@@ -170,21 +192,15 @@ export async function webhook(env, request) {
     "checkout.session.async_payment_failed": "failed",
   }[event.type];
   if (!status || s.object !== "checkout.session") return { ignore: true };
-  const taxCents = Number(s.total_details?.amount_tax) || 0;
-  // Where Stripe's page collected the address (tax on). Newer API versions nest it under collected_information.
-  const sd = s.collected_information?.shipping_details || s.shipping_details || null;
-  const a = sd?.address;
-  return {
-    order_id: s.metadata?.order_id || s.client_reference_id,
-    ref: s.payment_intent || s.id,
-    amount_usd: (Number(s.amount_total) - taxCents) / 100,
-    tax_usd: taxCents / 100,
-    currency: String(s.currency || "").toLowerCase(),
-    status,
-    test: !event.livemode,
-    ship_to: a && a.country ? {
-      name: sd.name || null, line1: a.line1 || null, line2: a.line2 || null, city: a.city || null,
-      region: a.state || null, postcode: a.postal_code || null, country: a.country,
-    } : null,
-  };
+  return fromSession(s, Boolean(event.livemode), status);
+}
+
+// Asks Stripe directly whether this order's checkout page has been paid, for when the custodian comes back
+// before the webhook (or when no webhook reaches us). → the payment as above, or null if not paid yet.
+// The answer comes from Stripe's API with our own key, so it needs no signature.
+export async function confirm(env, order) {
+  if (order.payment_provider !== "stripe" || !/^cs_/.test(order.payment_ref || "")) return null;
+  const s = await call(env, "GET", `/v1/checkout/sessions/${encodeURIComponent(order.payment_ref)}`).catch(() => null);
+  if (!s || s.status !== "complete" || s.payment_status !== "paid") return null;
+  return fromSession(s, Boolean(s.livemode), "succeeded");
 }

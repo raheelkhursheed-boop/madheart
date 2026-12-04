@@ -2,6 +2,8 @@
 // Privacy by design: only the fields a response needs, allow-listed values, explicit consent,
 // and a private link (token shown once, stored only as a hash) so people can see or delete their own record.
 
+import { sendConfirmation } from "../_email.js";
+
 const COUNTRIES = ["India", "Canada", "United States", "Nepal", "Somewhere else"];
 
 const VOLUNTEER = {
@@ -31,7 +33,7 @@ function newToken() {
   return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   const back = (path) => Response.redirect(new URL(path, request.url).toString(), 303);
   let d;
   try { d = await request.formData(); } catch { return back("/"); }
@@ -52,6 +54,12 @@ export async function onRequestPost({ request, env }) {
   const tokenHash = await sha256(token);
   const source = text(d, "source", 40) || "web";
 
+  // Send the confirmation email after the redirect, and log only the outcome (no personal data).
+  const confirm = (k, name) => waitUntil((async () => {
+    const outcome = await sendConfirmation(env, { kind: k, to: email, name, link: new URL(`/me#${token}`, request.url).toString() });
+    if (outcome !== "skipped") await env.DB.prepare("INSERT INTO events (at, kind, record_id) VALUES (?, ?, ?)").bind(new Date().toISOString(), `email.${outcome}`.slice(0, 60), id).run();
+  })().catch(() => {}));
+
   if (kind === "volunteer") {
     const v = {
       name: text(d, "name", 120),
@@ -69,6 +77,7 @@ export async function onRequestPost({ request, env }) {
         .bind(id, now, v.name, email, v.country, v.city, JSON.stringify(v.skills), v.availability, v.languages || null, v.affiliation || null, yes(d, "consent_share"), source, tokenHash),
       env.DB.prepare("INSERT INTO events (at, kind, record_id) VALUES (?, 'volunteer.created', ?)").bind(now, id),
     ]);
+    confirm("volunteer", v.name);
     return back(`/thanks?for=volunteer#${token}`);
   }
 
@@ -91,6 +100,7 @@ export async function onRequestPost({ request, env }) {
         .bind(id, now, p.org_name, p.org_type, p.website || null, JSON.stringify(p.countries), p.regions || null, JSON.stringify(p.offers), p.capacity || null, yes(d, "pilot_interest"), p.contact_name, p.contact_role || null, email, source, tokenHash),
       env.DB.prepare("INSERT INTO events (at, kind, record_id) VALUES (?, 'partner.created', ?)").bind(now, id),
     ]);
+    confirm("partner", p.contact_name);
     return back(`/thanks?for=partner#${token}`);
   }
 

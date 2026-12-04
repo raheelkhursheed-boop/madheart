@@ -47,6 +47,6 @@ CREATE INDEX IF NOT EXISTS partners_country ON partners(status);
 CREATE TABLE IF NOT EXISTS events (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   at          TEXT NOT NULL,
-  kind        TEXT NOT NULL,                   -- volunteer.created, partner.created, record.viewed, record.deleted
+  kind        TEXT NOT NULL,                   -- volunteer.created, partner.created, record.viewed, record.deleted, email.sent, email.failed:<code>
   record_id   TEXT NOT NULL
 );

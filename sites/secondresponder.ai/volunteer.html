@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volunteer · Second Responder</title>
+<meta name="description" content="Volunteer with Second Responder: register your skills, languages and availability once, train before the monsoon, and respond through a vetted partner near you.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/onboard.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10.3 10.3a8 8 0 0 0 0 11.4M21.7 10.3a8 8 0 0 1 0 11.4"/><path d="M6 6a14 14 0 0 0 0 20M26 6a14 14 0 0 1 0 20" opacity=".55"/></g><circle cx="16" cy="16" r="3.2" fill="currentColor"/></symbol>
+</svg>
+<header class="top paper" id="top-bar">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Second Responder home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Second Responder</span></a>
+    <nav class="main" aria-label="Main"><a href="/#how">How it works</a><a href="/#protocols">Protocols</a><a href="/volunteer">Volunteer</a><a href="/partner">Partner</a></nav>
+    <a class="cta" href="#form">Sign up</a>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="wrap">
+    <span class="label">Volunteer</span>
+    <h1>Be ready to help <em>before</em> the next disaster.</h1>
+    <p class="lede">Register once with your skills, languages and where you are. When floods, a cyclone or an earthquake hit near you, a vetted relief organisation can call on you within hours, not days.</p>
+    <ul class="facts"><li>About 4 minutes</li><li>Launching in India first</li><li>See or delete your details any time</li></ul>
+    <div class="hero-ctas"><a class="btn fill" href="#form">Sign up as a volunteer <span class="a" aria-hidden="true">&rarr;</span></a><a class="btn" href="/partner">I&rsquo;m signing up an organisation</a></div>
+
+    <section class="block" aria-labelledby="v-involves">
+      <span class="label">What it involves</span>
+      <h2 id="v-involves">You help through people who know the ground.</h2>
+      <p class="intro">At launch, every volunteer works with a vetted partner organisation, such as an NGO, a district team or a community group, so everyone in a response has been checked and nobody is sent in alone.</p>
+      <ul class="cols">
+        <li><span class="k">01</span><h3>On the ground</h3><p>Rescue with boats, relief distribution, community kitchens, medical camps and collection centres, close to where you live.</p></li>
+        <li><span class="k">02</span><h3>From anywhere</h3><p>Helplines, verifying requests for help, translation, maps and data, and keeping information accurate on social media.</p></li>
+        <li><span class="k">03</span><h3>What you bring</h3><p>A car, a boat, a spare room, a generator or a ham radio can matter as much as your time. Tell us what you could lend.</p></li>
+        <li><span class="k">04</span><h3>Always your call</h3><p>Each time a disaster strikes, we ask. You say yes or no, and you never go beyond what you signed up for.</p></li>
+      </ul>
+    </section>
+
+    <section class="block" aria-labelledby="v-next">
+      <span class="label">After you sign up</span>
+      <h2 id="v-next">What happens next.</h2>
+      <ol class="steps">
+        <li><b>Your private link</b><span>Straight away you get a link to see or delete your details. No password.</span><span class="when">Immediately</span></li>
+        <li><b>We say hello</b><span>A short message to confirm your area and skills, by email, phone or WhatsApp if you allowed it.</span><span class="when">Within a few weeks</span></li>
+        <li><b>A partner near you</b><span>We introduce you to a vetted partner responding in your district, if you said we may.</span><span class="when">As partners join</span></li>
+        <li><b>Train and practise</b><span>Short sessions on safety and the response protocols, and a practice drill before monsoon or cyclone season.</span><span class="when">Before the season</span></li>
+        <li><b>The call</b><span>When disaster strikes near you, you hear from us first with exactly what&rsquo;s needed. You choose whether to go.</span><span class="when">During an activation</span></li>
+      </ol>
+    </section>
+
+    <section class="block" id="form" aria-labelledby="v-form">
+      <span class="label">Sign up</span>
+      <h2 id="v-form">Join the volunteer roster.</h2>
+      <div class="formwrap">
+        <div>
+          <p class="alert" id="error" role="alert" hidden></p>
+          <form class="onboard" method="POST" action="/api/join" data-form="volunteer">
+            <input type="hidden" name="kind" value="volunteer">
+            <p class="hp"><label>Leave this empty <input name="company-website" tabindex="-1" autocomplete="off"></label></p>
+
+            <div class="part">
+              <h3><span class="n">01</span>About you</h3>
+              <p class="why">So we know who to thank and how to reach you. Your phone number is used only to reach you during an activation.</p>
+              <div class="fields">
+                <label class="f">Your name<input name="name" autocomplete="name" required maxlength="120"></label>
+                <label class="f">Email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+                <label class="f">Mobile number <span class="opt">optional</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="24" pattern="\+?[0-9 \-\(\)]{8,22}" placeholder="+91 98765 43210"><span class="hint">Indian numbers can skip the +91.</span></label>
+                <label class="check" style="align-self:center"><input type="checkbox" name="whatsapp" value="yes" data-needs="phone"><span>You can reach me on WhatsApp at this number</span></label>
+                <label class="check full"><input type="checkbox" name="adult" value="yes" required><span>I am 18 or older. <span class="opt">Under 18? You can help through your school or college NSS or NCC unit.</span></span></label>
+              </div>
+            </div>
+
+            <div class="part">
+              <h3><span class="n">02</span>Where you are</h3>
+              <p class="why">We match people to disasters by district. We never ask for your street address.</p>
+              <div class="fields">
+            <label class="f">Country
+              <select name="country" required data-country><option selected>India</option><option>Canada</option><option>United States</option><option>Nepal</option><option>Somewhere else</option></select>
+            </label>
+            <label class="f" data-for-india>State or union territory
+              <select name="state" required><option value="">Choose</option><option>Andaman and Nicobar Islands</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chandigarh</option><option>Chhattisgarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jammu and Kashmir</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Ladakh</option><option>Lakshadweep</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Puducherry</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option></select>
+            </label>
+            <label class="f" data-for-elsewhere hidden>Province or state<input name="state_other" maxlength="120" disabled required></label>
+                <label class="f">District or city<input name="city" autocomplete="address-level2" required maxlength="120" placeholder="e.g. Srinagar, Pune, Wayanad"></label>
+                <label class="f">How far you could travel
+                  <select name="travel" required><option value="">Choose</option><option>My neighbourhood</option><option>Anywhere in my district</option><option>Anywhere in my state</option><option>Anywhere in the country</option><option>Remote only, I can't travel</option></select>
+                </label>
+              </div>
+            </div>
+
+            <div class="part">
+              <h3><span class="n">03</span>How you can help</h3>
+              <p class="why">Pick everything that fits, including things you&rsquo;d do from home. Partners use this to call the right people, so it&rsquo;s fine to choose just one.</p>
+              <div class="fields">
+                <fieldset class="full" data-required><legend>Skills <span class="opt">choose at least one</span></legend>
+                <div class="group"><span class="gl">Field and rescue</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="skills" value="Search and rescue"><span>Search and rescue</span></label>
+                    <label><input type="checkbox" name="skills" value="Boat or water rescue"><span>Boat or water rescue</span></label>
+                    <label><input type="checkbox" name="skills" value="Relief distribution on the ground"><span>Relief distribution on the ground</span></label>
+                    <label><input type="checkbox" name="skills" value="Driving"><span>Driving</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">Health and care</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="skills" value="First aid"><span>First aid</span></label>
+                    <label><input type="checkbox" name="skills" value="Doctor, nurse or paramedic"><span>Doctor, nurse or paramedic</span></label>
+                    <label><input type="checkbox" name="skills" value="Counselling and mental health"><span>Counselling and mental health</span></label>
+                    <label><input type="checkbox" name="skills" value="Care for children, elderly or disabled people"><span>Care for children, elderly or disabled people</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">Relief operations</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="skills" value="Collection centre or warehouse"><span>Collection centre or warehouse</span></label>
+                    <label><input type="checkbox" name="skills" value="Packing and sorting supplies"><span>Packing and sorting supplies</span></label>
+                    <label><input type="checkbox" name="skills" value="Community kitchen and cooking"><span>Community kitchen and cooking</span></label>
+                    <label><input type="checkbox" name="skills" value="Logistics coordination"><span>Logistics coordination</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">Information and tech</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="skills" value="Helpline and call handling"><span>Helpline and call handling</span></label>
+                    <label><input type="checkbox" name="skills" value="Verifying requests for help"><span>Verifying requests for help</span></label>
+                    <label><input type="checkbox" name="skills" value="Data, maps or tech"><span>Data, maps or tech</span></label>
+                    <label><input type="checkbox" name="skills" value="Social media and communications"><span>Social media and communications</span></label>
+                    <label><input type="checkbox" name="skills" value="Translation"><span>Translation</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">Rebuilding</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="skills" value="Engineering or damage assessment"><span>Engineering or damage assessment</span></label>
+                    <label><input type="checkbox" name="skills" value="Construction, electrical or plumbing"><span>Construction, electrical or plumbing</span></label>
+                    <label><input type="checkbox" name="skills" value="Paperwork, claims and legal help"><span>Paperwork, claims and legal help</span></label>
+                    <label><input type="checkbox" name="skills" value="Fundraising"><span>Fundraising</span></label>
+                  </div>
+                </div>
+                </fieldset>
+                <fieldset class="full"><legend>Training or certificates you hold <span class="opt">optional; a partner checks these before you&rsquo;re deployed</span></legend>
+                <div class="chips">
+                  <label><input type="checkbox" name="certifications" value="First aid or CPR certificate"><span>First aid or CPR certificate</span></label>
+                  <label><input type="checkbox" name="certifications" value="Aapda Mitra (NDMA)"><span>Aapda Mitra (NDMA)</span></label>
+                  <label><input type="checkbox" name="certifications" value="Civil Defence"><span>Civil Defence</span></label>
+                  <label><input type="checkbox" name="certifications" value="Home Guards"><span>Home Guards</span></label>
+                  <label><input type="checkbox" name="certifications" value="NSS, NCC or MY Bharat"><span>NSS, NCC or MY Bharat</span></label>
+                  <label><input type="checkbox" name="certifications" value="Red Cross (IRCS) trained"><span>Red Cross (IRCS) trained</span></label>
+                  <label><input type="checkbox" name="certifications" value="Registered doctor, nurse or paramedic"><span>Registered doctor, nurse or paramedic</span></label>
+                  <label><input type="checkbox" name="certifications" value="Swiftwater or flood rescue"><span>Swiftwater or flood rescue</span></label>
+                  <label><input type="checkbox" name="certifications" value="Psychological first aid"><span>Psychological first aid</span></label>
+                  <label><input type="checkbox" name="certifications" value="Amateur (ham) radio licence"><span>Amateur (ham) radio licence</span></label>
+                  <label><input type="checkbox" name="certifications" value="Heavy vehicle driving licence"><span>Heavy vehicle driving licence</span></label>
+                  <label><input type="checkbox" name="certifications" value="Ex-armed forces or police"><span>Ex-armed forces or police</span></label>
+                </div>
+                </fieldset>
+                <fieldset class="full"><legend>Things you could lend or use <span class="opt">optional</span></legend>
+                <div class="chips">
+                  <label><input type="checkbox" name="resources" value="Car or SUV"><span>Car or SUV</span></label>
+                  <label><input type="checkbox" name="resources" value="Two-wheeler"><span>Two-wheeler</span></label>
+                  <label><input type="checkbox" name="resources" value="Truck or tempo"><span>Truck or tempo</span></label>
+                  <label><input type="checkbox" name="resources" value="Boat"><span>Boat</span></label>
+                  <label><input type="checkbox" name="resources" value="A spare room"><span>A spare room</span></label>
+                  <label><input type="checkbox" name="resources" value="Storage space"><span>Storage space</span></label>
+                  <label><input type="checkbox" name="resources" value="Generator or power backup"><span>Generator or power backup</span></label>
+                  <label><input type="checkbox" name="resources" value="Drone"><span>Drone</span></label>
+                  <label><input type="checkbox" name="resources" value="Satellite phone or ham radio"><span>Satellite phone or ham radio</span></label>
+                </div>
+                </fieldset>
+                <fieldset class="full"><legend>Languages you speak <span class="opt">optional</span></legend>
+                <div class="chips">
+                  <label><input type="checkbox" name="languages" value="English"><span>English</span></label>
+                  <label><input type="checkbox" name="languages" value="Hindi"><span>Hindi</span></label>
+                  <label><input type="checkbox" name="languages" value="Urdu"><span>Urdu</span></label>
+                  <label><input type="checkbox" name="languages" value="Kashmiri"><span>Kashmiri</span></label>
+                  <label><input type="checkbox" name="languages" value="Dogri"><span>Dogri</span></label>
+                  <label><input type="checkbox" name="languages" value="Punjabi"><span>Punjabi</span></label>
+                  <label><input type="checkbox" name="languages" value="Bengali"><span>Bengali</span></label>
+                  <label><input type="checkbox" name="languages" value="Assamese"><span>Assamese</span></label>
+                  <label><input type="checkbox" name="languages" value="Odia"><span>Odia</span></label>
+                  <label><input type="checkbox" name="languages" value="Marathi"><span>Marathi</span></label>
+                  <label><input type="checkbox" name="languages" value="Gujarati"><span>Gujarati</span></label>
+                  <label><input type="checkbox" name="languages" value="Tamil"><span>Tamil</span></label>
+                  <label><input type="checkbox" name="languages" value="Telugu"><span>Telugu</span></label>
+                  <label><input type="checkbox" name="languages" value="Kannada"><span>Kannada</span></label>
+                  <label><input type="checkbox" name="languages" value="Malayalam"><span>Malayalam</span></label>
+                  <label><input type="checkbox" name="languages" value="Nepali"><span>Nepali</span></label>
+                  <label><input type="checkbox" name="languages" value="Indian Sign Language"><span>Indian Sign Language</span></label>
+                </div>
+                  <label class="f" style="margin-top:12px">Other languages or dialects<input name="languages_other" maxlength="120" placeholder="e.g. Pahari, Gojri, Tulu"></label>
+                </fieldset>
+              </div>
+            </div>
+
+            <div class="part">
+              <h3><span class="n">04</span>When you can help</h3>
+              <p class="why">Rough answers are fine. You can always say no when we ask.</p>
+              <div class="fields">
+                <label class="f">How soon you could respond
+                  <select name="availability" required><option value="">Choose</option><option>Within hours, any time</option><option>Within a day or two</option><option>Evenings and weekends</option><option>Only for planned shifts</option></select>
+                </label>
+                <label class="f">How long you could stay out <span class="opt">optional</span>
+                  <select name="duration"><option value="">Choose</option><option>A few hours at a time</option><option>A full day</option><option>Up to a week</option><option>Two weeks or more</option></select>
+                </label>
+                <label class="f full">An organisation you already volunteer with <span class="opt">optional</span><input name="affiliation" maxlength="200" placeholder="e.g. Red Cross, Goonj, a local gurdwara or mosque committee"></label>
+              </div>
+            </div>
+
+            <div class="part">
+              <h3><span class="n">05</span>Your permission</h3>
+              <p class="why">Each use of your details needs its own yes. You can change your mind at any time.</p>
+              <div class="fields">
+                <label class="check full"><input type="checkbox" name="consent_contact" value="yes" required><span>Second Responder may contact me about volunteering, training and launch where I live. See the <a href="/privacy">privacy notice</a>.</span></label>
+                <label class="check full"><input type="checkbox" name="consent_share" value="yes"><span>During an activation, Second Responder may share my name, contact details, skills and district with a vetted partner organisation responding near me, for that response only. <span class="opt">Optional, but without it we can&rsquo;t introduce you to a partner.</span></span></label>
+              </div>
+            </div>
+
+            <div class="submit"><button class="btn fill" type="submit">Join the roster <span class="a" aria-hidden="true">&rarr;</span></button><span>You&rsquo;ll get a private link to see or delete your details.</span></div>
+          </form>
+        </div>
+
+        <aside class="side">
+          <div>
+            <h3>What we ask, and why</h3>
+            <ul>
+              <li><b>District, not address</b>To find volunteers near a disaster.</li>
+              <li><b>Skills and training</b>So a partner calls the right people, not everyone.</li>
+              <li><b>Phone and WhatsApp</b>Optional. Networks are patchy in a crisis, so a second way to reach you helps.</li>
+              <li><b>Never</b>Your street address, Aadhaar or other ID, or date of birth.</li>
+            </ul>
+          </div>
+          <div><p>Your details stay with Second Responder. We never sell them or use them for ads, and you can delete them yourself with one click. <a href="/privacy">Privacy notice</a></p></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="v-faq">
+      <span class="label">Questions</span>
+      <h2 id="v-faq">Before you sign up.</h2>
+      <div class="faq">
+        <details><summary>Do I need experience or a certificate?</summary><p>No. Most relief work is sorting supplies, cooking, answering phones, translating and checking information. Partners give training, and anything risky, like water rescue, only goes to people trained for it.</p></details>
+        <details><summary>Will I be sent somewhere dangerous?</summary><p>No one is sent alone, and no one is asked to go further than they said they could travel. Rescue in dangerous conditions is for the NDRF, SDRF, fire services and trained teams. Volunteers support them and the people they reach.</p></details>
+        <details><summary>I live outside India. Can I still join?</summary><p>Yes. Many of the most useful roles are remote: helplines, verifying requests, translation and data. Choose your country and &ldquo;Remote only&rdquo; under how far you can travel. Canada and the United States are next.</p></details>
+        <details><summary>Who sees my details?</summary><p>Only the Second Responder team, unless you tick the box to let us share them with a vetted partner during an activation. Even then it&rsquo;s only for that response.</p></details>
+        <details><summary>How do I change or delete what I shared?</summary><p>Use the private link you get after signing up. It shows everything we hold and deletes it in one step. Lost it? Write to <a href="mailto:privacy@secondresponder.ai">privacy@secondresponder.ai</a> from the same email.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="slim">
+  <div class="wrap">
+    <div class="legal"><span>&copy; 2026 Second Responder</span><span>If a life is in danger right now, <b>call 112</b> in India, or your local emergency number</span></div>
+  </div>
+</footer>
+<script src="/assets/site.js" defer></script>
+<script src="/assets/join.js" defer></script>
+</body>
+</html>

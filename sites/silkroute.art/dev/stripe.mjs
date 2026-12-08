@@ -1,7 +1,8 @@
 // Stripe Checkout end to end against a local stand-in for Stripe's API, on the second local wrangler
 // that dev/test.sh starts with Stripe test keys (STRIPE_API points here). Never calls Stripe.
 // Covers: the session sent to Stripe, reusing it, the hold, signed webhooks (genuine, forged, replayed,
-// wrong amount, wrong mode, duplicate, late, unknown order), cancelling, and the work page in a browser.
+// wrong amount, wrong mode, duplicate, late, unknown order), cancelling, restricted places (refused in the
+// shop, left out of Stripe's address list, refunded when Stripe's page gives one), and the work page in a browser.
 import { createServer } from "node:http";
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -27,7 +28,8 @@ const check = (name, ok, detail) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- A small stand-in for the parts of Stripe's API we use. ----
-const sessions = new Map(), calls = [];
+const sessions = new Map(), calls = [], refunds = [];
+let refundFails = new Set(); // payment intents whose refund Stripe refuses
 let n = 0;
 function unflatten(params) {
   const out = {};
@@ -59,6 +61,8 @@ const mock = createServer(async (req, res) => {
       collected_information: allowed.length ? { shipping_details: { name: "Stripe Addressee",
         address: { line1: "2 Checkout Lane", line2: null, city: allowed.includes("IN") ? "Srinagar" : "Lyon", state: null, postal_code: "190001",
           country: allowed.includes("IN") ? "IN" : "FR" } } } : null,
+      customer_details: p.billing_address_collection === "required" ? { email: p.customer_email,
+        address: { line1: "3 Billing Road", city: "Toronto", state: "ON", postal_code: "M5V 2T6", country: "CA" } } : null,
       metadata: p.metadata, client_reference_id: p.client_reference_id, payment_intent: `pi_test_${n}`, params: p,
       payment_status: "unpaid",
     };
@@ -74,6 +78,13 @@ const mock = createServer(async (req, res) => {
     if (!s) return send(404, { error: { message: "no such session" } });
     s.status = "expired";
     return send(200, s);
+  }
+  if (req.method === "POST" && req.url === "/v1/refunds") {
+    const p = unflatten(new URLSearchParams(raw));
+    if (refundFails.has(p.payment_intent)) return send(500, { error: { message: "refund refused" } });
+    const r = { id: `re_test_${refunds.length + 1}`, object: "refund", payment_intent: p.payment_intent, status: "succeeded", key: req.headers["idempotency-key"], metadata: p.metadata };
+    refunds.push(r);
+    return send(200, r);
   }
   if (req.method === "GET" && req.url.startsWith("/pay/")) {
     res.writeHead(200, { "content-type": "text/html" });
@@ -132,16 +143,20 @@ async function main() {
   const run = Date.now().toString(36);
   const anon = client(), admin = client(), cust = client(), hook = client();
 
-  // Four published works by one artist (US$1,500 + US$30 India / US$90 abroad), and an approved custodian.
-  const form = new FormData();
-  const fields = { name: "Stripe Artist", email: `stripe-${run}@test.local`, city: "Srinagar", country: "India", bio: "Weaves light.", consent: "yes", work_count: "4" };
-  for (let i = 0; i < 4; i++) Object.assign(fields, { [`works[${i}][title]`]: `Pay ${i} ${run}`, [`works[${i}][price]`]: "900", [`works[${i}][human_made]`]: "yes" });
-  for (const [k, v] of Object.entries(fields)) form.set(k, v);
-  for (let i = 0; i < 4; i++) form.append(`works[${i}][photos]`, new Blob([PNG], { type: "image/png" }), "p.png");
-  const sub = await anon("/api/submit", { method: "POST", form });
-  if (sub.status >= 300) throw new Error(`submit failed: ${JSON.stringify(sub.data)}`);
+  // Seven published works by "Stripe Artist" (US$1,500 + US$30 India / US$90 abroad), and an approved custodian.
+  // A submission takes up to five works, so they come in two.
+  const WORKS = 7;
+  for (const [from, to] of [[0, 4], [4, WORKS]]) {
+    const form = new FormData();
+    const fields = { name: "Stripe Artist", email: `stripe-${from}-${run}@test.local`, city: "Srinagar", country: "India", bio: "Weaves light.", consent: "yes", work_count: String(to - from) };
+    for (let i = from; i < to; i++) Object.assign(fields, { [`works[${i - from}][title]`]: `Pay ${i} ${run}`, [`works[${i - from}][price]`]: "900", [`works[${i - from}][human_made]`]: "yes" });
+    for (const [k, v] of Object.entries(fields)) form.set(k, v);
+    for (let i = from; i < to; i++) form.append(`works[${i - from}][photos]`, new Blob([PNG], { type: "image/png" }), "p.png");
+    const sub = await anon("/api/submit", { method: "POST", form });
+    if (sub.status >= 300) throw new Error(`submit failed: ${JSON.stringify(sub.data)}`);
+  }
   const works = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < WORKS; i++) {
     const w = (await admin("/admin/api/works")).data.works.find((x) => x.title === `Pay ${i} ${run}`);
     await admin(`/admin/api/works/${w.id}`, { method: "POST", body: { action: "approve", price_usd: 1500, ship_india_usd: 30, ship_intl_usd: 90 } });
     await admin(`/admin/api/works/${w.id}`, { method: "POST", body: { action: "publish" } });
@@ -182,15 +197,16 @@ async function main() {
   check("the custodian's email is passed on", p.customer_email === email, p.customer_email);
   check("success and cancel bring them back to the work", p.success_url?.endsWith(`/work?id=${works[0].id}&order=${order.id}&paid=1`) && p.cancel_url?.endsWith(`/work?id=${works[0].id}&order=${order.id}`), p);
   check("Stripe may show the price in the custodian's currency (Adaptive Pricing)", p.adaptive_pricing?.enabled === "true", p.adaptive_pricing);
+  check("Stripe's page always asks for the billing address", p.billing_address_collection === "required", p.billing_address_collection);
+  check("an India order lets Stripe's page take only an Indian shipping address", JSON.stringify(Object.values(p.shipping_address_collection?.allowed_countries || {})) === '["IN"]', p.shipping_address_collection);
   if (TAX) {
     check("checkout says tax is added on Stripe's page", r0.data.payment.tax === true, r0.data.payment);
     check("Stripe Tax is on for the session", p.automatic_tax?.enabled === "true", p.automatic_tax);
     check("prices are before tax (exclusive), the work as tangible goods", line(0).tax_behavior === "exclusive" && line(0).product_data?.tax_code === "txcd_99999999", line(0));
     check("shipping carries Stripe's shipping tax code", line(1).tax_behavior === "exclusive" && line(1).product_data?.tax_code === "txcd_92010001", line(1));
-    check("an India order lets Stripe's page take only an Indian address", JSON.stringify(Object.values(p.shipping_address_collection?.allowed_countries || {})) === '["IN"]', p.shipping_address_collection);
   } else {
     check("checkout says no tax is added", r0.data.payment.tax === false, r0.data.payment);
-    check("without Stripe Tax the session asks for no tax and no address", !p.automatic_tax && !p.shipping_address_collection && !line(0).tax_behavior && !line(0).product_data?.tax_code, p);
+    check("without Stripe Tax the session asks for no tax", !p.automatic_tax && !line(0).tax_behavior && !line(0).product_data?.tax_code, p);
   }
   check("the session lasts at least Stripe's 30 minutes", Number(p.expires_at) * 1000 >= Date.now() + 30 * 60e3 - 5e3, p.expires_at);
   check("the call carries the secret key and an idempotency key", calls.at(-1).auth === "Bearer sk_test_local" && calls.at(-1).key === `silkroute-${order.id}-first`, calls.at(-1));
@@ -235,12 +251,12 @@ async function main() {
   check("the genuine event is accepted", r.status === 200, r);
   r = await cust(`/api/orders/${order.id}`);
   check("the order is paid, in test mode, by Stripe", r.data.order.status === "paid" && r.data.order.test === true && r.data.order.provider === "stripe", r.data.order);
+  check("the order ships to the address given on Stripe's page", r.data.order.ship_to.line1 === "2 Checkout Lane" && r.data.order.ship_to.country === "India" && r.data.order.ship_to.name === "Stripe Addressee", r.data.order.ship_to);
   if (TAX) {
     check("the order records Stripe's 13% tax on top of the total", r.data.order.tax_usd === 198.9 && r.data.order.charged_usd === 1728.9 && r.data.order.total_usd === 1530, r.data.order);
-    check("the order ships to the address given on Stripe's page", r.data.order.ship_to.line1 === "2 Checkout Lane" && r.data.order.ship_to.country === "India" && r.data.order.ship_to.name === "Stripe Addressee", r.data.order.ship_to);
     check("the receipt shows the tax and what was charged", await emailed(email, "Sales tax or VAT US$198.90, so US$1,728.90 was charged in all"));
   } else {
-    check("no tax is recorded and the typed address stands", r.data.order.tax_usd === 0 && r.data.order.charged_usd === 1530 && r.data.order.ship_to.line1 === "1 Boulevard Road", r.data.order);
+    check("no tax is recorded", r.data.order.tax_usd === 0 && r.data.order.charged_usd === 1530, r.data.order);
   }
   r = await cust(`/api/works/${works[0].id}`);
   check("the work is sold", r.data.work?.sold === true || r.data.work?.available === false, r.data.work);
@@ -254,10 +270,9 @@ async function main() {
   const order2 = r.data.order;
   r = await cust(`/api/orders/${order2.id}/pay`, { method: "POST" });
   const s2 = [...sessions.values()].find((s) => s.metadata?.order_id === order2.id);
-  if (TAX) {
-    const allowed2 = Object.values(s2?.params.shipping_address_collection?.allowed_countries || {});
-    check("an international order lets Stripe's page take any address but India's", !allowed2.includes("IN") && allowed2.includes("FR") && allowed2.includes("US") && allowed2.length > 200, allowed2.length);
-  }
+  const allowed2 = Object.values(s2?.params.shipping_address_collection?.allowed_countries || {});
+  check("an international order lets Stripe's page take any address but India's", !allowed2.includes("IN") && allowed2.includes("FR") && allowed2.includes("US") && allowed2.includes("UA") && allowed2.length > 200, allowed2.length);
+  check("Stripe's address list leaves out Cuba, Iran, North Korea and Syria", ["CU", "IR", "KP", "SY"].every((c) => !allowed2.includes(c)), allowed2.filter((c) => ["CU", "IR", "KP", "SY"].includes(c)));
   check("international shipping is its own line, 9000 cents", s2?.params.line_items?.[1]?.price_data?.unit_amount === "9000" && s2?.params.line_items?.[1]?.price_data?.product_data?.name === "International shipping", s2?.params);
   r = await cust(`/api/orders/${order2.id}/cancel`, { method: "POST" });
   check("letting go cancels the order", r.status === 200 && r.data.order.status === "cancelled", r.data);
@@ -297,6 +312,81 @@ async function main() {
   const pays4 = (await admin(`/admin/api/orders/${order4.id}`)).data;
   check("the webhook arriving afterwards changes nothing", r.status === 200 && (pays4.payments || []).filter((x) => x.status === "succeeded").length === 1, pays4.payments);
 
+  console.log("Restricted places (Stripe's terms)");
+  const refused = [
+    ["Iran", { country: "Iran" }], ["Iran, by its official name", { country: "Islamic Republic of Iran" }],
+    ["Iran, by code", { country: "IR" }], ["Cuba", { country: "Cuba" }], ["North Korea", { country: "Korea, Democratic People's Republic of" }],
+    ["Syria", { country: "Syrian Arab Republic" }], ["Crimea, by region", { country: "Ukraine", region: "Autonomous Republic of Crimea", postcode: "95000" }],
+    ["Sevastopol, by postcode", { country: "Ukraine", city: "Kyiv", postcode: "99011" }], ["Donetsk, in Ukrainian", { country: "Україна", region: "Донецька область", postcode: "01001" }],
+    ["Luhansk, by city", { country: "Ukraine", city: "Sievierodonetsk", postcode: "01001" }], ["Crimea under a Russian address", { country: "Russia", region: "Republic of Crimea", postcode: "295000" }],
+  ];
+  for (const [label, a] of refused) {
+    r = await cust("/api/checkout", { method: "POST", body: { work_id: works[4].id, address: { ...address, ...a } } });
+    check(`the shop refuses an address in ${label}`, r.status === 422 && /can't sell or ship to this address/.test(r.data.error) && /Cuba, Iran, North Korea, Syria/.test(r.data.error), r);
+  }
+  r = await cust("/api/checkout", { method: "POST", body: { work_id: works[4].id, address: { ...address, country: "Ukraine", city: "Kyiv" } } });
+  check("a Ukrainian address needs a postcode, so its region can be checked", r.status === 400 && /postcode/.test(r.data.error), r);
+  r = await cust(`/api/works/${works[4].id}`);
+  check("a refused address holds nothing", r.data.work?.available === true, r.data.work);
+  for (const [label, a] of [["Kyiv", { country: "Ukraine", city: "Kyiv", postcode: "01001" }], ["Agra, India (a PIN like a Donetsk postcode)", { city: "Agra", postcode: "283001", country: "India" }],
+    ["Sebastopol, California", { city: "Sebastopol", region: "CA", country: "United States" }]]) {
+    r = await cust("/api/checkout", { method: "POST", body: { work_id: works[4].id, address: { ...address, ...a } } });
+    check(`the shop accepts an address in ${label}`, r.status === 201, r);
+    if (r.status === 201) await cust(`/api/orders/${r.data.order.id}/cancel`, { method: "POST" });
+  }
+
+  // Stripe's page can't limit billing addresses, nor shipping by region: such a payment is refunded.
+  const payFrom = async (work, change, country = "France") => {
+    const o = (await cust("/api/checkout", { method: "POST", body: { work_id: work.id, address: { ...address, country } } })).data.order;
+    await cust(`/api/orders/${o.id}/pay`, { method: "POST" });
+    const s = [...sessions.values()].find((x) => x.metadata?.order_id === o.id);
+    change(s);
+    return { o, s };
+  };
+  const { o: o5, s: s5 } = await payFrom(works[4], (s) => { s.customer_details.address = { line1: "1 Vali Asr", city: "Tehran", state: null, postal_code: "1234567890", country: "IR" }; });
+  const e5 = event("checkout.session.completed", s5);
+  r = await hook("/api/webhooks/stripe", { method: "POST", body: e5.body, headers: e5.headers });
+  check("a payment with a billing address in Iran is acknowledged", r.status === 200, r);
+  const ref5 = refunds.filter((x) => x.payment_intent === s5.payment_intent);
+  check("it is refunded in full at Stripe, once, with an idempotency key", ref5.length === 1 && ref5[0].key === `silkroute-refund-${s5.payment_intent}`, refunds);
+  r = await cust(`/api/orders/${o5.id}`);
+  check("the order is marked refunded, not paid", r.data.order.status === "refunded", r.data.order);
+  r = await cust(`/api/works/${works[4].id}`);
+  check("the work goes back on sale", r.data.work?.available === true, r.data.work);
+  const pays5 = (await admin(`/admin/api/orders/${o5.id}`)).data.payments || [];
+  check("the payment is recorded as refunded", pays5.length === 1 && pays5[0].status === "refunded", pays5);
+  check("the custodian is told it was refunded, and why", await emailed(email, `Your SilkRoute order ${o5.number} has been refunded`)
+    && await emailed(email, "can't accept orders from Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk and Luhansk regions of Ukraine"));
+  check("the curator is told it was refunded automatically", await emailed("curator@test.local", `Refunded: ${o5.number} (restricted billing address)`));
+  r = await hook("/api/webhooks/stripe", { method: "POST", body: e5.body, headers: e5.headers });
+  Object.assign(s5, { status: "complete", payment_status: "paid" });
+  await cust(`/api/orders/${o5.id}`);
+  check("the event again, or the custodian returning, refunds nothing more", r.status === 200 && refunds.filter((x) => x.payment_intent === s5.payment_intent).length === 1
+    && (await cust(`/api/orders/${o5.id}`)).data.order.status === "refunded", refunds.length);
+
+  const { o: o6, s: s6 } = await payFrom(works[5], (s) => {
+    s.collected_information = { shipping_details: { name: "Someone", address: { line1: "1 Artema", city: "Donetsk", state: "Donetsk Oblast", postal_code: "83001", country: "UA" } } };
+  });
+  Object.assign(s6, { status: "complete", payment_status: "paid" });
+  r = await cust(`/api/orders/${o6.id}`);
+  check("a shipping address in the Donetsk region, given on Stripe's page, is refunded when the custodian returns",
+    r.data.order.status === "refunded" && refunds.some((x) => x.payment_intent === s6.payment_intent), r.data.order);
+  check("the curator hears it was the shipping address", await emailed("curator@test.local", `Refunded: ${o6.number} (restricted shipping address)`));
+
+  const { o: o7, s: s7 } = await payFrom(works[6], (s) => { s.customer_details.address = { line1: "1 Calle", city: "Havana", country: "CU" }; });
+  refundFails.add(s7.payment_intent);
+  const e7 = event("checkout.session.completed", s7);
+  r = await hook("/api/webhooks/stripe", { method: "POST", body: e7.body, headers: e7.headers });
+  await hook("/api/webhooks/stripe", { method: "POST", body: e7.body, headers: e7.headers });
+  r = await cust(`/api/orders/${o7.id}`);
+  check("if Stripe refuses the refund, the order is still never marked paid", r.data.order.status === "pending_payment", r.data.order);
+  check("and the curator is told once to refund it by hand", await emailed("curator@test.local", `Refund this payment now: ${o7.number}`)
+    && readFileSync(LOG, "utf8").split(`Refund this payment now: ${o7.number}`).length - 1 === 1);
+  refundFails.delete(s7.payment_intent);
+  await hook("/api/webhooks/stripe", { method: "POST", body: e7.body, headers: e7.headers });
+  r = await cust(`/api/orders/${o7.id}`);
+  check("Stripe's next retry refunds it", r.data.order.status === "refunded" && refunds.some((x) => x.payment_intent === s7.payment_intent), r.data.order);
+
   // ---- The work page in a browser: pay, go to Stripe, come back before and after the webhook. ----
   let chromium;
   try { ({ chromium } = createRequire(import.meta.url)("playwright")); } catch { console.log("\nBrowser part skipped: Playwright isn't installed."); }
@@ -315,6 +405,21 @@ async function main() {
     const f = page.locator("#ship");
     await f.locator("[name=name]").fill("Stripe Custodian");
     await f.locator("[name=line1]").fill("1 Boulevard Road");
+    await f.locator("[name=city]").fill("Tehran");
+    await f.locator("[name=country]").fill("Iran");
+    await page.waitForSelector("#refused", { timeout: 5000 }).catch(() => {});
+    const refusedText = await page.textContent("#quote");
+    check("as 'Iran' is typed, the work page says why it can't sell there, in place of the total", /can't sell or ship to this address/.test(refusedText) && !/Total/.test(refusedText), refusedText);
+    check("and 'Hold it for me' can't be pressed", await f.locator("button[type=submit]").isDisabled());
+    if (process.env.SHOTS) await page.locator("#ship").screenshot({ path: `${process.env.SHOTS}/refused${TAX ? "-tax" : ""}.png` }).catch(() => {});
+    await f.locator("[name=country]").fill("Ukraine");
+    await f.locator("[name=city]").fill("Kyiv");
+    await f.locator("[name=postcode]").fill("01001");
+    check("Kyiv, Ukraine is fine", !(await page.isVisible("#refused")) && /Total/.test(await page.textContent("#quote")) && !(await f.locator("button[type=submit]").isDisabled()));
+    await f.locator("[name=region]").fill("Crimea");
+    check("adding the region Crimea refuses it again", await page.isVisible("#refused") && await f.locator("button[type=submit]").isDisabled());
+    await f.locator("[name=region]").fill("");
+    await f.locator("[name=postcode]").fill("");
     await f.locator("[name=city]").fill("Srinagar");
     await f.locator("[name=country]").fill("india.");
     await f.locator("button[type=submit]").click();

@@ -7,6 +7,8 @@
 //                                        or null when the request isn't genuinely from the provider
 //   confirm(env, order)                → the payment as webhook() gives it, asked of the provider directly, or null
 //   abandon(env, order)                → closes an open checkout page (best effort)
+//   refund(env, ref, reason)           → refunds a payment in full, → the refund's id (used for payments from
+//                                        restricted places, _lib/restricted.js)
 // PAYMENT_PROVIDER names the provider in use.
 //
 // Real money moves only from the preview launch stage on, and only with live keys.

@@ -143,14 +143,14 @@ export async function markPaid(env, order, { provider, ref, amount, test, actor,
   return { ok: true };
 }
 
-// Cancels an unpaid order and puts its works back on sale.
-export async function cancelOrder(env, order, reason, actor) {
+// Cancels an unpaid order and puts its works back on sale. status "refunded" when its payment was refunded.
+export async function cancelOrder(env, order, reason, actor, status = "cancelled") {
   if (order.status !== "pending_payment") return { error: `This order is ${order.status.replace("_", " ")} and can't be cancelled here.`, status: 409 };
   const db = env.DB;
   const t = now();
   const items = (await db.prepare("SELECT work_id FROM order_items WHERE order_id = ?").bind(order.id).all()).results;
   await db.batch([
-    db.prepare("UPDATE orders SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ?").bind(t, t, order.id),
+    db.prepare("UPDATE orders SET status = ?, cancelled_at = ?, updated_at = ? WHERE id = ?").bind(status, t, t, order.id),
     ...items.map((i) => db.prepare("UPDATE works SET status = 'published', updated_at = ? WHERE id = ? AND status = 'held'").bind(t, i.work_id)),
     db.prepare("UPDATE holds SET released_at = ?, release_reason = ? WHERE order_id = ? AND released_at IS NULL").bind(t, reason, order.id),
   ]);

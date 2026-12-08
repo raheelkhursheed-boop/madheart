@@ -6,6 +6,7 @@ import { currentMember, sameOrigin } from "../_lib/auth.js";
 import { launchStage, canBuy } from "../_lib/stage.js";
 import { releaseExpiredHolds, startCheckout } from "../_lib/checkout.js";
 import { paymentProvider } from "../_lib/payments.js";
+import { restrictedAddress, refusal } from "../_lib/restricted.js";
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return fail("Forbidden", 403);
@@ -26,6 +27,9 @@ export async function onRequestPost({ request, env }) {
   for (const [k, label] of [["name", "the name to ship to"], ["line1", "the street address"], ["city", "the city"], ["country", "the country"]]) {
     if (!address[k]) return fail(`Please add ${label}.`);
   }
+  // Stripe's terms: no sales to Cuba, Iran, North Korea, Syria, or Crimea, Donetsk and Luhansk (_lib/restricted.js).
+  const restricted = restrictedAddress(address);
+  if (restricted) return fail(refusal(restricted), restricted.why === "postcode-needed" ? 400 : 422);
 
   await releaseExpiredHolds(env.DB);
   const work = await env.DB.prepare("SELECT * FROM works WHERE id = ?").bind(text(b.work_id, 64) || "").first();

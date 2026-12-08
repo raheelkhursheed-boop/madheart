@@ -11,6 +11,7 @@
 //   STRIPE_TAX_CODE        optional product tax code for the works (default txcd_99999999, tangible goods).
 // The key decides the mode: a test key never moves money and only works where TEST_PAYMENTS = "1".
 import { now } from "./util.js";
+import { RESTRICTED_COUNTRIES } from "./restricted.js";
 
 const API = (env) => (env.STRIPE_API || "https://api.stripe.com").replace(/\/+$/, "");
 const SESSION_MINUTES = 31; // Stripe's shortest session is 30 minutes
@@ -57,9 +58,11 @@ export const STRIPE_COUNTRIES = ("AC AD AE AF AG AI AL AM AO AQ AR AT AU AW AX A
   "MY MZ NA NC NE NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PY QA RE RO RS RU RW SA SB SC SD SE SG " +
   "SH SI SJ SK SL SM SN SO SR SS ST SV SX SZ TA TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE " +
   "VG VN VU WF WS XK YE YT ZA ZM ZW").split(" ");
-// Stripe taxes goods where they are delivered, so with tax on its page asks for the shipping address,
-// limited to the region the custodian already paid shipping for.
-export const shipCountries = (region) => (region === "india" ? ["IN"] : STRIPE_COUNTRIES.filter((c) => c !== "IN"));
+// Stripe's page always asks for the shipping address, limited to the region the custodian already paid
+// shipping for, and never offering a restricted country (Cuba, Iran, North Korea, Syria; _lib/restricted.js).
+// Stripe Tax also taxes goods where they are delivered.
+export const shipCountries = (region) => (region === "india" ? ["IN"] : STRIPE_COUNTRIES.filter((c) => c !== "IN"))
+  .filter((c) => !RESTRICTED_COUNTRIES.includes(c));
 
 // → { redirect_url } to Stripe's checkout page for this order. Reuses an open session, so a second
 // click or "Finish paying" goes back to the same page instead of opening a second way to pay.
@@ -106,7 +109,10 @@ export async function start(env, order, request, member) {
     // Stripe's page may show the price in the custodian's own currency; the order and webhook stay in US dollars.
     adaptive_pricing: { enabled: true },
     automatic_tax: tax ? { enabled: true } : undefined,
-    shipping_address_collection: tax ? { allowed_countries: shipCountries(order.ship_region) } : undefined,
+    // Restricted jurisdictions: shipping can't be to a restricted country, and the billing address is always
+    // collected so it can be checked too when the payment is confirmed (apply-payment.js).
+    shipping_address_collection: { allowed_countries: shipCountries(order.ship_region) },
+    billing_address_collection: "required",
     success_url: `${back}&paid=1`,
     cancel_url: back,
     expires_at: expiresAt,
@@ -156,14 +162,19 @@ export async function verifySignature(secret, header, body, nowSeconds = Math.fl
   return sigs.some((s) => sameText(s, want));
 }
 
+// A Stripe address as the shop keeps it.
+const place = (a, name = null) => (a && a.country ? {
+  name, line1: a.line1 || null, line2: a.line2 || null, city: a.city || null,
+  region: a.state || null, postcode: a.postal_code || null, country: a.country,
+} : null);
+
 // A Checkout Session as the payment it records:
-// → { order_id, ref, amount_usd, tax_usd, currency, status, test, ship_to }. amount_usd is what was paid
-// before tax, to compare with the order total.
+// → { order_id, ref, amount_usd, tax_usd, currency, status, test, ship_to, bill_to }. amount_usd is what was
+// paid before tax, to compare with the order total. bill_to is checked for restricted places, never stored.
 function fromSession(s, livemode, status) {
   const taxCents = Number(s.total_details?.amount_tax) || 0;
-  // Where Stripe's page collected the address (tax on). Newer API versions nest it under collected_information.
+  // The shipping address given on Stripe's page. Newer API versions nest it under collected_information.
   const sd = s.collected_information?.shipping_details || s.shipping_details || null;
-  const a = sd?.address;
   return {
     order_id: s.metadata?.order_id || s.client_reference_id,
     ref: s.payment_intent || s.id,
@@ -172,10 +183,8 @@ function fromSession(s, livemode, status) {
     currency: String(s.currency || "").toLowerCase(),
     status,
     test: !livemode,
-    ship_to: a && a.country ? {
-      name: sd.name || null, line1: a.line1 || null, line2: a.line2 || null, city: a.city || null,
-      region: a.state || null, postcode: a.postal_code || null, country: a.country,
-    } : null,
+    ship_to: place(sd?.address, sd?.name || null),
+    bill_to: place(s.customer_details?.address),
   };
 }
 
@@ -193,6 +202,16 @@ export async function webhook(env, request) {
   }[event.type];
   if (!status || s.object !== "checkout.session") return { ignore: true };
   return fromSession(s, Boolean(event.livemode), status);
+}
+
+// Refunds a payment in full (one from a restricted place). The key makes a repeat harmless.
+// → the refund's id. Throws if Stripe refuses.
+export async function refund(env, ref, reason) {
+  const by = /^cs_/.test(ref) ? null : { payment_intent: ref };
+  if (!by) throw new Error(`no payment to refund for ${ref}`);
+  const r = await call(env, "POST", "/v1/refunds", { ...by, metadata: { why: reason } },
+    `silkroute-refund-${ref}`);
+  return r.id;
 }
 
 // Asks Stripe directly whether this order's checkout page has been paid, for when the custodian comes back

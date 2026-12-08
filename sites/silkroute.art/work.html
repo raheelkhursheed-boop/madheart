@@ -208,8 +208,19 @@
     } catch (x) { if (!x.quiet) msg(x.message); }
   });
 
+  // Places SilkRoute can't sell to (Stripe's terms). The server refuses them too; this only says so sooner.
+  let restricted = null;
+  import("/restricted.js").then((m) => { restricted = m; if (!$("#ship").hidden) quote(); }).catch(() => {});
   const quote = () => {
-    const c = $("#ship").country.value;
+    const f = $("#ship"), c = f.country.value;
+    const r = restricted && restricted.restrictedAddress({ country: c, region: f.region.value, city: f.city.value, postcode: f.postcode.value });
+    const hold = f.querySelector("button[type=submit]");
+    if (r && r.why !== "postcode-needed") {
+      $("#quote").innerHTML = `<p class="notice bad" id="refused">${esc(restricted.refusal(r))}</p>`;
+      hold.disabled = true;
+      return;
+    }
+    hold.disabled = false;
     const ship = isIndia(c) ? work.shipping_usd.india : work.shipping_usd.international;
     $("#quote").innerHTML = `<div><span>The work</span><span>${usd(work.price_usd)}</span></div>
       <div><span>Shipping ${c ? (isIndia(c) ? "within India" : "to " + esc(c)) : ""}</span><span>${c ? usd(ship) : "—"}</span></div>
@@ -218,7 +229,7 @@
   };
   $("#buy").addEventListener("click", () => { $("#ship").hidden = false; $("#acts").hidden = true; quote(); $("#ship").name.focus(); });
   $("#ship-x").addEventListener("click", () => { $("#ship").hidden = true; $("#acts").hidden = false; });
-  $("#ship").country.addEventListener("input", quote);
+  for (const k of ["country", "region", "city", "postcode"]) $("#ship")[k].addEventListener("input", quote);
 
   $("#ship").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -232,7 +243,9 @@
       $("#ship").hidden = true;
       showOrder();
       msg("");
-    } catch (x) { if (!x.quiet) msg(x.message); }
+    } catch (x) {
+      if (!x.quiet) { msg(x.message); $("#msg").scrollIntoView({ block: "center", behavior: "smooth" }); }
+    }
     b.disabled = false;
   });
 
@@ -243,7 +256,7 @@
       <div class="tot"><span>Total</span><span>${usd(order.total_usd)}</span></div>
       <p class="local" data-usd="${order.total_usd}" data-prefix="About " hidden style="text-align:right"></p>
       <p class="small" style="margin-top:10px">${payInfo.provider === "stripe"
-        ? `You pay on Stripe's secure page, in US dollars or, where Stripe offers it, in your own currency at the rate it shows.${payInfo.tax ? " Sales tax or VAT, where it applies, is added there." : ""}`
+        ? `You pay on Stripe's secure page, where you also confirm the delivery address, in US dollars or, where Stripe offers it, in your own currency at the rate it shows.${payInfo.tax ? " Sales tax or VAT, where it applies, is added there." : ""}`
         : "You pay in US dollars. If your card is in another currency, your bank converts it at its own rate."}</p>`;
     $("#pay-go").innerHTML = `Pay ${usd(order.total_usd)} <span class="a" aria-hidden="true">&rarr;</span>`;
     $("#pay").hidden = false;

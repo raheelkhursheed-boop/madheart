@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign-ups · Second Responder admin</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+.tabs{display:flex;gap:10px;margin-top:28px;flex-wrap:wrap}
+.tabs button{height:42px;padding:0 18px;border-radius:999px;border:1.5px solid var(--rule-strong);background:#fff;font:650 15px/1 var(--sans);color:var(--ink-2);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tabs .count{font:500 12.5px/1 var(--mono);margin-left:6px;opacity:.75}
+.bar{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;align-items:center}
+.bar input,.bar select,.rec select{font:400 15px var(--sans);padding:10px 12px;border:1.5px solid var(--rule-strong);border-radius:10px;background:#fff;color:var(--ink)}
+.bar input{flex:1 1 260px;min-width:0}
+.summary{font:500 12.5px/1.4 var(--mono);color:var(--ink-3);margin-top:14px}
+.list{margin-top:18px;display:grid;gap:14px}
+.rec{background:#fff;border:1px solid var(--rule);border-radius:var(--radius);padding:18px 22px}
+.rec .h{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.rec h2{font-size:21px;letter-spacing:-.015em}
+.rec .when{font:500 12.5px/1 var(--mono);color:var(--ink-3)}
+.rec .st{margin-left:auto;display:flex;gap:8px;align-items:center}
+.rec .st .saved{font:500 12px/1 var(--mono);color:var(--ok)}
+.rec dl{margin:12px 0 0;display:grid;grid-template-columns:minmax(120px,190px) 1fr;column-gap:18px}
+.rec dt,.rec dd{margin:0;padding:7px 0;border-top:1px solid var(--rule)}
+.rec dt{font:500 12.5px/1.6 var(--mono);color:var(--ink-3)}
+.rec dd{color:var(--ink);overflow-wrap:anywhere}
+.rec dd a{color:var(--accent);border-bottom:1px solid currentColor}
+.pill{display:inline-block;font:500 12px/1 var(--mono);padding:5px 9px;border-radius:999px;background:var(--accent-bg);color:var(--accent)}
+.empty{margin-top:24px;color:var(--ink-2)}
+@media (max-width:620px){.rec dl{grid-template-columns:1fr}.rec dt{border-bottom:0;padding-bottom:0}.rec dd{border-top:0;padding-top:2px}.rec .st{margin-left:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10.3 10.3a8 8 0 0 0 0 11.4M21.7 10.3a8 8 0 0 1 0 11.4"/><path d="M6 6a14 14 0 0 0 0 20M26 6a14 14 0 0 1 0 20" opacity=".55"/></g><circle cx="16" cy="16" r="3.2" fill="currentColor"/></symbol>
+</svg>
+<header class="top paper" id="top-bar">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Second Responder home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Second Responder</span></a>
+    <nav class="main" aria-label="Admin"><span class="pill">Admin</span></nav>
+    <a class="cta" href="/cdn-cgi/access/logout">Sign out</a>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="wrap">
+    <span class="label">Admin</span>
+    <h1>Sign-ups</h1>
+    <p class="lede">Review partners and volunteers. Handle with care: only use these details for the purpose each person consented to, and don't copy them elsewhere.</p>
+
+    <div class="tabs" role="tablist" aria-label="Sign-up type">
+      <button type="button" role="tab" id="tab-partners" data-type="partners" aria-selected="true">Partners<span class="count" id="n-partners"></span></button>
+      <button type="button" role="tab" id="tab-volunteers" data-type="volunteers" aria-selected="false">Volunteers<span class="count" id="n-volunteers"></span></button>
+    </div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Search name, organisation, country, offer…" aria-label="Search">
+      <select id="status-filter" aria-label="Filter by status"></select>
+      <button class="btn" type="button" id="reload" style="height:44px">Refresh</button>
+    </div>
+    <p class="summary" id="summary" aria-live="polite"></p>
+    <p class="alert" id="err" hidden style="margin-top:18px"></p>
+    <div class="list" id="list"></div>
+  </div>
+</main>
+<script src="/admin/admin.js" defer></script>
+</body>
+</html>

@@ -31,6 +31,14 @@ This folder is the whole public site and its onboarding backend.
 2. Put its id in `wrangler.toml`.
 3. Deploy this folder as a Cloudflare Pages project, or run it locally with `npx wrangler pages dev .`.
 
+## Admin view
+
+`/admin` lets the team review partner and volunteer sign-ups and move them through review (status only; nothing else can be edited there).
+
+- **Access control:** a Cloudflare Access application covers `/admin` on every hostname of this project, and `functions/_access.js` also verifies the Access token (signature, issuer, audience, expiry) on every `/admin` request, so a gap in the Access rules fails closed. It needs `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` set on the Pages project (Production and Preview); `ADMIN_EMAILS` is an optional second allow-list. Without them, `/admin` returns 403.
+- **Accountability:** opening a list logs `admin.viewed` (record id = `partners` or `volunteers`); a status change logs `admin.status:<status>` against the record id. Neither stores personal data or who the admin was (Access keeps its own sign-in log).
+- **Local development:** put `ADMIN_DEV_BYPASS=1` in `.dev.vars` (git-ignored). It only works on `localhost`.
+
 ## Licence
 
 - Code: [Apache License 2.0](LICENSE).

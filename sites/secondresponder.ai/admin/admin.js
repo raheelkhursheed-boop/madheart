@@ -8,15 +8,24 @@
   };
   const FIELDS = {
     partners: [
-      ["org_type", "Type"], ["countries", "Countries"], ["regions", "Regions"], ["offers", "Offers"],
-      ["capacity", "Capacity"], ["pilot_interest", "Open to a pilot"], ["website", "Website"],
-      ["contact_name", "Contact"], ["contact_role", "Role"], ["email", "Email"],
-      ["consent_contact", "May contact"], ["source", "Source"],
+      ["org_type", "Type"], ["reg_type", "Registered as"], ["reg_number", "Registration number"],
+      ["darpan_id", "NGO Darpan ID"], ["registrations", "Certificates"], ["website", "Website"],
+      ["countries", "Countries"], ["states", "States served"], ["regions", "Districts, cities or regions"],
+      ["offers", "Offers"], ["capacity", "Capacity"], ["lead_time", "How fast you can mobilise"],
+      ["phases", "Response phases"], ["hazards", "Disasters you respond to"], ["pilot_interest", "Open to a pilot"],
+      ["contact_name", "Contact"], ["contact_role", "Role"], ["email", "Email"], ["contact_phone", "Work phone"],
+      ["whatsapp", "Reachable on WhatsApp"], ["alt_contact_name", "Activation contact"],
+      ["alt_contact_phone", "Activation contact phone"], ["consent_contact", "May contact"],
+      ["consent_public", "May we name you publicly as a partner"], ["source", "Source"],
     ],
     volunteers: [
-      ["email", "Email"], ["country", "Country"], ["city", "City or district"], ["skills", "Skills"],
-      ["availability", "Availability"], ["languages", "Languages"], ["affiliation", "Volunteers with"],
-      ["consent_contact", "May contact"], ["consent_share", "May share with a vetted partner"], ["source", "Source"],
+      ["email", "Email"], ["phone", "Mobile number"], ["whatsapp", "Reachable on WhatsApp"],
+      ["country", "Country"], ["state", "State or province"], ["city", "District or city"],
+      ["skills", "Skills"], ["certifications", "Training or certificates"], ["resources", "Things you could lend"],
+      ["availability", "How soon you could respond"], ["travel", "How far you could travel"],
+      ["duration", "How long you could stay out"], ["languages", "Languages"], ["affiliation", "Volunteers with"],
+      ["adult", "18 or older"], ["consent_contact", "May contact"],
+      ["consent_share", "May share with a vetted partner"], ["source", "Source"],
     ],
   };
   const TITLE = { partners: "org_name", volunteers: "name" };
@@ -26,7 +35,7 @@
   const fmtDate = (s) => new Date(s).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const fmt = (k, v) => {
     if (Array.isArray(v)) return v.join(", ");
-    if (k.startsWith("consent") || k === "pilot_interest") return v ? "Yes" : "No";
+    if (k.startsWith("consent") || ["pilot_interest", "whatsapp", "adult"].includes(k)) return v ? "Yes" : "No";
     return String(v);
   };
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -53,6 +62,7 @@
       if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) continue;
       let dd;
       if (k === "email") dd = el("dd", {}, el("a", { href: `mailto:${v}`, textContent: v }));
+      else if (/phone$/.test(k) && /^\+?[0-9 ()-]{6,20}$/.test(v)) dd = el("dd", {}, el("a", { href: `tel:${v.replace(/[^0-9+]/g, "")}`, textContent: v }));
       else if (k === "website" && safeUrl(v)) dd = el("dd", {}, el("a", { href: safeUrl(v), textContent: v, rel: "noopener noreferrer", target: "_blank" }));
       else dd = el("dd", { textContent: fmt(k, v) });
       dl.append(el("dt", { textContent: label }), dd);

@@ -4,7 +4,7 @@
 
 const TABLES = { partners: "partners", volunteers: "volunteers" };
 const HIDDEN = ["token_hash"];
-const JSON_FIELDS = ["skills", "countries", "offers"];
+const JSON_FIELDS = ["skills", "countries", "offers", "certifications", "resources", "registrations", "states", "phases", "hazards"];
 const LIMIT = 1000;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {

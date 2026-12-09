@@ -70,6 +70,8 @@ ACCESS_TEAM_DOMAIN = ""
 LAUNCH_STAGE = "private"
 # Previews may confirm test orders without money. Never set this at the top level (silkroute.art).
 TEST_PAYMENTS = "1"
+# ?geo=IR (or UA-43 …) on any preview page shows the geo-block page. Never set this at the top level.
+GEO_TEST = "1"
 # With Stripe test keys (sk_test_…) set as Preview secrets, previews open Stripe's real checkout page in
 # test mode; without them, the built-in test provider confirms orders at once.
 PAYMENT_PROVIDER = "stripe"

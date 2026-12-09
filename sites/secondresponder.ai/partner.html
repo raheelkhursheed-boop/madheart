@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Partner organisations · Second Responder</title>
+<meta name="description" content="Partner with Second Responder: pledge supplies, transport, shelter, connectivity or people before a disaster, so relief moves in hours, not weeks.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/onboard.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10.3 10.3a8 8 0 0 0 0 11.4M21.7 10.3a8 8 0 0 1 0 11.4"/><path d="M6 6a14 14 0 0 0 0 20M26 6a14 14 0 0 1 0 20" opacity=".55"/></g><circle cx="16" cy="16" r="3.2" fill="currentColor"/></symbol>
+</svg>
+<header class="top paper" id="top-bar">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Second Responder home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Second Responder</span></a>
+    <nav class="main" aria-label="Main"><a href="/#how">How it works</a><a href="/#protocols">Protocols</a><a href="/volunteer">Volunteer</a><a href="/partner">Partner</a></nav>
+    <a class="cta" href="#form">Sign up</a>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="wrap">
+    <span class="label">Partner organisations</span>
+    <h1>Commit what you can give <em>before</em> the crisis.</h1>
+    <p class="lede">Companies, NGOs, government bodies and community groups tell us once what they can offer, where and how fast. When a disaster is declared near you, we match your resources to verified needs, and a person on our team approves every match.</p>
+    <ul class="facts"><li>About 8 minutes</li><li>Launching in India first</li><li>We reply to every organisation</li></ul>
+    <div class="hero-ctas"><a class="btn fill" href="#form">Sign up your organisation <span class="a" aria-hidden="true">&rarr;</span></a><a class="btn" href="/volunteer">I&rsquo;m signing up as a person</a></div>
+
+    <section class="block" aria-labelledby="p-involves">
+      <span class="label">What it involves</span>
+      <h2 id="p-involves">Do what you do best. We connect the rest.</h2>
+      <p class="intro">In the 2014 Kashmir floods, a citizen network stood up in a day moved hundreds of tonnes of relief with around 30 partners: an airline carried supplies, a pharma company gave medicines, NGOs distributed on the ground, and offices became collection centres. Second Responder makes that network ready before the next one.</p>
+      <ul class="cols">
+        <li><span class="k">01</span><h3>Pledge, don&rsquo;t stockpile</h3><p>Tell us what you could release in a disaster: supplies, vehicles, rooms, connectivity or people. Nothing moves until you confirm it.</p></li>
+        <li><span class="k">02</span><h3>Verified needs only</h3><p>Requests are checked and matched against an open protocol for each disaster type, so you send what&rsquo;s needed, not what&rsquo;s easy.</p></li>
+        <li><span class="k">03</span><h3>One contact, any hour</h3><p>Name who we call when a disaster is declared near you. We send one clear ask, not a flood of messages.</p></li>
+        <li><span class="k">04</span><h3>Proof and credit</h3><p>Each request closes when the family confirms help arrived. With your permission, we recognise your contribution publicly.</p></li>
+      </ul>
+    </section>
+
+    <section class="block" aria-labelledby="p-next">
+      <span class="label">After you sign up</span>
+      <h2 id="p-next">What happens next.</h2>
+      <ol class="steps">
+        <li><b>Your private link</b><span>See or delete what you shared at any time, straight away.</span><span class="when">Immediately</span></li>
+        <li><b>A short call</b><span>Someone from Second Responder calls to understand what you can give and where.</span><span class="when">Within two weeks</span></li>
+        <li><b>Vetting</b><span>We check your registration, and for NGOs your Darpan ID and certificates, before any activation.</span><span class="when">Before you&rsquo;re active</span></li>
+        <li><b>Pledges and a drill</b><span>We record your pledges against the response protocols and invite you to a tabletop exercise.</span><span class="when">Before the season</span></li>
+        <li><b>Activation</b><span>When a disaster is declared in your area, your activation contact gets one specific ask. You confirm what moves.</span><span class="when">During a disaster</span></li>
+      </ol>
+    </section>
+
+    <section class="block" id="form" aria-labelledby="p-form">
+      <span class="label">Sign up</span>
+      <h2 id="p-form">Join the partner network.</h2>
+      <div class="formwrap">
+        <div>
+          <p class="alert" id="error" role="alert" hidden></p>
+          <form class="onboard" method="POST" action="/api/join" data-form="partner">
+            <input type="hidden" name="kind" value="partner">
+            <p class="hp"><label>Leave this empty <input name="company-website" tabindex="-1" autocomplete="off"></label></p>
+
+            <div class="part">
+              <h3><span class="n">01</span>Your organisation</h3>
+              <p class="why">Registration details help us vet partners before an activation. If you don&rsquo;t have them to hand, skip them and we&rsquo;ll ask on the call.</p>
+              <div class="fields">
+                <label class="f">Organisation name<input name="org_name" autocomplete="organization" required maxlength="160"></label>
+                <label class="f">Type of organisation
+                  <select name="org_type" required><option value="">Choose</option><option>Company or CSR foundation</option><option>Registered NGO (Trust, Society or Section 8)</option><option>Government department or agency</option><option>District administration or disaster management authority</option><option>Panchayat or municipal body</option><option>Community, RWA or faith group</option><option>Hospital or health provider</option><option>School, college or university</option><option>Volunteer collective (not registered)</option></select>
+                </label>
+                <label class="f full">Website <span class="opt">optional</span><input name="website" inputmode="url" autocomplete="url" maxlength="200" placeholder="example.org"></label>
+                <details class="more">
+                  <summary>Registration and verification <span class="opt">optional, speeds up vetting</span></summary>
+                  <div class="fields">
+                    <label class="f">Registered as
+                      <select name="reg_type"><option value="">Choose</option><option>Public charitable trust</option><option>Registered society</option><option>Section 8 company</option><option>Company (CIN)</option><option>Government body</option><option>Not registered yet</option><option>Registered outside India</option></select>
+                    </label>
+                    <label class="f">Registration or CIN number<input name="reg_number" maxlength="60"></label>
+                    <label class="f">NGO Darpan unique ID <span class="opt">NGOs in India</span><input name="darpan_id" maxlength="30" placeholder="e.g. JK/2017/0123456"></label>
+                    <fieldset class="full"><legend>Certificates you hold <span class="opt">India</span></legend>
+                      <div class="chips">
+                        <label><input type="checkbox" name="registrations" value="12A"><span>12A</span></label>
+                        <label><input type="checkbox" name="registrations" value="80G"><span>80G</span></label>
+                        <label><input type="checkbox" name="registrations" value="FCRA"><span>FCRA</span></label>
+                        <label><input type="checkbox" name="registrations" value="CSR-1 (MCA)"><span>CSR-1 (MCA)</span></label>
+                      </div>
+                    </fieldset>
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <div class="part">
+              <h3><span class="n">02</span>What you can offer</h3>
+              <p class="why">Grouped the way relief work is: the categories come from what moved in past floods and earthquakes. Choose everything you could realistically release.</p>
+              <div class="fields">
+                <fieldset class="full" data-required><legend>Resources <span class="opt">choose at least one</span></legend>
+                <div class="group"><span class="gl">Rescue and evacuation</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="offers" value="Rescue teams and boats"><span>Rescue teams and boats</span></label>
+                    <label><input type="checkbox" name="offers" value="Evacuation transport"><span>Evacuation transport</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">Food and water</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="offers" value="Drinking water and purification"><span>Drinking water and purification</span></label>
+                    <label><input type="checkbox" name="offers" value="Dry rations"><span>Dry rations</span></label>
+                    <label><input type="checkbox" name="offers" value="Cooked meals and community kitchens"><span>Cooked meals and community kitchens</span></label>
+                    <label><input type="checkbox" name="offers" value="Baby food and formula"><span>Baby food and formula</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">Hygiene, clothing and shelter</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="offers" value="Hygiene kits and sanitary pads"><span>Hygiene kits and sanitary pads</span></label>
+                    <label><input type="checkbox" name="offers" value="Clothing, blankets and bedding"><span>Clothing, blankets and bedding</span></label>
+                    <label><input type="checkbox" name="offers" value="Tents and tarpaulins"><span>Tents and tarpaulins</span></label>
+                    <label><input type="checkbox" name="offers" value="Rooms in hotels, hostels or homes"><span>Rooms in hotels, hostels or homes</span></label>
+                    <label><input type="checkbox" name="offers" value="Space for relief camps"><span>Space for relief camps</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">Health</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="offers" value="Medicines and medical supplies"><span>Medicines and medical supplies</span></label>
+                    <label><input type="checkbox" name="offers" value="Doctors, nurses and medical camps"><span>Doctors, nurses and medical camps</span></label>
+                    <label><input type="checkbox" name="offers" value="Ambulances"><span>Ambulances</span></label>
+                    <label><input type="checkbox" name="offers" value="Mental health support"><span>Mental health support</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">Logistics</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="offers" value="Trucks and road freight"><span>Trucks and road freight</span></label>
+                    <label><input type="checkbox" name="offers" value="Air cargo or free baggage"><span>Air cargo or free baggage</span></label>
+                    <label><input type="checkbox" name="offers" value="Collection centres in cities"><span>Collection centres in cities</span></label>
+                    <label><input type="checkbox" name="offers" value="Warehousing"><span>Warehousing</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">Connectivity and power</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="offers" value="Free calls, SMS or data"><span>Free calls, SMS or data</span></label>
+                    <label><input type="checkbox" name="offers" value="Phone charging and power banks"><span>Phone charging and power banks</span></label>
+                    <label><input type="checkbox" name="offers" value="Generators and solar power"><span>Generators and solar power</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">People and expertise</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="offers" value="Trained volunteers or staff"><span>Trained volunteers or staff</span></label>
+                    <label><input type="checkbox" name="offers" value="Data, maps or tech"><span>Data, maps or tech</span></label>
+                    <label><input type="checkbox" name="offers" value="Engineering and damage assessment"><span>Engineering and damage assessment</span></label>
+                    <label><input type="checkbox" name="offers" value="Legal and documentation help"><span>Legal and documentation help</span></label>
+                  </div>
+                </div>
+                <div class="group"><span class="gl">Recovery</span>
+                  <div class="chips">
+                    <label><input type="checkbox" name="offers" value="Rebuilding materials"><span>Rebuilding materials</span></label>
+                    <label><input type="checkbox" name="offers" value="Livelihood support"><span>Livelihood support</span></label>
+                    <label><input type="checkbox" name="offers" value="School supplies"><span>School supplies</span></label>
+                    <label><input type="checkbox" name="offers" value="Funding"><span>Funding</span></label>
+                  </div>
+                </div>
+                </fieldset>
+                <label class="f full">Roughly what, and how much <span class="opt">optional</span><textarea name="capacity" maxlength="1000" placeholder="e.g. 2,000 dry ration kits within 48 hours from our Delhi warehouse; 2 trucks; free SMS to subscribers in Assam"></textarea></label>
+                <label class="f">How fast you can mobilise <span class="opt">optional</span>
+                  <select name="lead_time"><option value="">Choose</option><option>Within 6 hours</option><option>Within 24 hours</option><option>Within 2 to 3 days</option><option>A week or more</option></select>
+                </label>
+                <fieldset><legend>Response phases <span class="opt">optional</span></legend>
+                  <div class="chips">
+                    <label><input type="checkbox" name="phases" value="Rescue (first 72 hours)"><span>Rescue (first 72 hours)</span></label>
+                    <label><input type="checkbox" name="phases" value="Relief (first weeks)"><span>Relief (first weeks)</span></label>
+                    <label><input type="checkbox" name="phases" value="Rehabilitation (months after)"><span>Rehabilitation (months after)</span></label>
+                  </div>
+                </fieldset>
+                <fieldset class="full"><legend>Disasters you can respond to <span class="opt">optional</span></legend>
+                  <div class="chips">
+                    <label><input type="checkbox" name="hazards" value="Floods"><span>Floods</span></label>
+                    <label><input type="checkbox" name="hazards" value="Cyclones"><span>Cyclones</span></label>
+                    <label><input type="checkbox" name="hazards" value="Earthquakes"><span>Earthquakes</span></label>
+                    <label><input type="checkbox" name="hazards" value="Landslides and cloudbursts"><span>Landslides and cloudbursts</span></label>
+                    <label><input type="checkbox" name="hazards" value="Heatwaves and drought"><span>Heatwaves and drought</span></label>
+                    <label><input type="checkbox" name="hazards" value="Fires and wildfires"><span>Fires and wildfires</span></label>
+                    <label><input type="checkbox" name="hazards" value="Disease outbreaks"><span>Disease outbreaks</span></label>
+                    <label><input type="checkbox" name="hazards" value="Any disaster"><span>Any disaster</span></label>
+                  </div>
+                </fieldset>
+              </div>
+            </div>
+
+            <div class="part">
+              <h3><span class="n">03</span>Where you can deliver</h3>
+              <p class="why">We only call on you for disasters in places you can reach.</p>
+              <div class="fields">
+                <fieldset class="full" data-required><legend>Countries</legend>
+                  <div class="chips">
+                    <label><input type="checkbox" name="countries" value="India" checked><span>India</span></label>
+                    <label><input type="checkbox" name="countries" value="Canada"><span>Canada</span></label>
+                    <label><input type="checkbox" name="countries" value="United States"><span>United States</span></label>
+                    <label><input type="checkbox" name="countries" value="Nepal"><span>Nepal</span></label>
+                    <label><input type="checkbox" name="countries" value="Somewhere else"><span>Somewhere else</span></label>
+                  </div>
+                </fieldset>
+                <fieldset class="full" data-for-india data-required><legend>States and union territories in India <span class="opt">choose at least one</span></legend>
+                  <div class="chips">
+                    <label><input type="checkbox" name="states" value="All of India"><span>All of India</span></label>
+                    <label><input type="checkbox" name="states" value="Andaman and Nicobar Islands"><span>Andaman and Nicobar Islands</span></label>
+                    <label><input type="checkbox" name="states" value="Andhra Pradesh"><span>Andhra Pradesh</span></label>
+                    <label><input type="checkbox" name="states" value="Arunachal Pradesh"><span>Arunachal Pradesh</span></label>
+                    <label><input type="checkbox" name="states" value="Assam"><span>Assam</span></label>
+                    <label><input type="checkbox" name="states" value="Bihar"><span>Bihar</span></label>
+                    <label><input type="checkbox" name="states" value="Chandigarh"><span>Chandigarh</span></label>
+                    <label><input type="checkbox" name="states" value="Chhattisgarh"><span>Chhattisgarh</span></label>
+                    <label><input type="checkbox" name="states" value="Dadra and Nagar Haveli and Daman and Diu"><span>Dadra and Nagar Haveli and Daman and Diu</span></label>
+                    <label><input type="checkbox" name="states" value="Delhi"><span>Delhi</span></label>
+                    <label><input type="checkbox" name="states" value="Goa"><span>Goa</span></label>
+                    <label><input type="checkbox" name="states" value="Gujarat"><span>Gujarat</span></label>
+                    <label><input type="checkbox" name="states" value="Haryana"><span>Haryana</span></label>
+                    <label><input type="checkbox" name="states" value="Himachal Pradesh"><span>Himachal Pradesh</span></label>
+                    <label><input type="checkbox" name="states" value="Jammu and Kashmir"><span>Jammu and Kashmir</span></label>
+                    <label><input type="checkbox" name="states" value="Jharkhand"><span>Jharkhand</span></label>
+                    <label><input type="checkbox" name="states" value="Karnataka"><span>Karnataka</span></label>
+                    <label><input type="checkbox" name="states" value="Kerala"><span>Kerala</span></label>
+                    <label><input type="checkbox" name="states" value="Ladakh"><span>Ladakh</span></label>
+                    <label><input type="checkbox" name="states" value="Lakshadweep"><span>Lakshadweep</span></label>
+                    <label><input type="checkbox" name="states" value="Madhya Pradesh"><span>Madhya Pradesh</span></label>
+                    <label><input type="checkbox" name="states" value="Maharashtra"><span>Maharashtra</span></label>
+                    <label><input type="checkbox" name="states" value="Manipur"><span>Manipur</span></label>
+                    <label><input type="checkbox" name="states" value="Meghalaya"><span>Meghalaya</span></label>
+                    <label><input type="checkbox" name="states" value="Mizoram"><span>Mizoram</span></label>
+                    <label><input type="checkbox" name="states" value="Nagaland"><span>Nagaland</span></label>
+                    <label><input type="checkbox" name="states" value="Odisha"><span>Odisha</span></label>
+                    <label><input type="checkbox" name="states" value="Puducherry"><span>Puducherry</span></label>
+                    <label><input type="checkbox" name="states" value="Punjab"><span>Punjab</span></label>
+                    <label><input type="checkbox" name="states" value="Rajasthan"><span>Rajasthan</span></label>
+                    <label><input type="checkbox" name="states" value="Sikkim"><span>Sikkim</span></label>
+                    <label><input type="checkbox" name="states" value="Tamil Nadu"><span>Tamil Nadu</span></label>
+                    <label><input type="checkbox" name="states" value="Telangana"><span>Telangana</span></label>
+                    <label><input type="checkbox" name="states" value="Tripura"><span>Tripura</span></label>
+                    <label><input type="checkbox" name="states" value="Uttar Pradesh"><span>Uttar Pradesh</span></label>
+                    <label><input type="checkbox" name="states" value="Uttarakhand"><span>Uttarakhand</span></label>
+                    <label><input type="checkbox" name="states" value="West Bengal"><span>West Bengal</span></label>
+                  </div>
+                </fieldset>
+                <label class="f full">Districts, cities or regions <span class="opt">optional; outside India, list provinces or states here</span><input name="regions" maxlength="300" placeholder="e.g. Srinagar, Anantnag and Baramulla; Greater Mumbai"></label>
+              </div>
+            </div>
+
+            <div class="part">
+              <h3><span class="n">04</span>Who we contact</h3>
+              <p class="why">The person signing up, and, if different, who we should call first when a disaster is declared near you. Phone numbers are used only for partnering and activations.</p>
+              <div class="fields">
+                <label class="f">Your name<input name="contact_name" autocomplete="name" required maxlength="120"></label>
+                <label class="f">Your role <span class="opt">optional</span><input name="contact_role" autocomplete="organization-title" maxlength="120" placeholder="e.g. CSR lead, Programme manager"></label>
+                <label class="f">Work email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+                <label class="f">Work phone<input type="tel" name="contact_phone" autocomplete="tel" inputmode="tel" required maxlength="24" pattern="\+?[0-9 \-\(\)]{8,22}" placeholder="+91 98765 43210"></label>
+                <label class="check full"><input type="checkbox" name="whatsapp" value="yes"><span>You can reach this number on WhatsApp</span></label>
+                <label class="f">Activation contact <span class="opt">optional; reachable any hour</span><input name="alt_contact_name" maxlength="120" placeholder="Name and role"></label>
+                <label class="f">Their phone <span class="opt">optional</span><input type="tel" name="alt_contact_phone" inputmode="tel" maxlength="24" pattern="\+?[0-9 \-\(\)]{8,22}"></label>
+              </div>
+            </div>
+
+            <div class="part">
+              <h3><span class="n">05</span>Your permission</h3>
+              <p class="why">Each use needs its own yes.</p>
+              <div class="fields">
+                <label class="check full"><input type="checkbox" name="consent_contact" value="yes" required><span>Second Responder may contact us about partnering and, once we&rsquo;re vetted, during activations. See the <a href="/privacy">privacy notice</a>.</span></label>
+                <label class="check full"><input type="checkbox" name="consent_public" value="yes"><span>Second Responder may name our organisation publicly as a partner. <span class="opt">Optional</span></span></label>
+                <label class="check full"><input type="checkbox" name="pilot_interest" value="yes"><span>We would consider joining a pilot or a tabletop exercise in 2027.</span></label>
+              </div>
+            </div>
+
+            <div class="submit"><button class="btn fill" type="submit">Join the network <span class="a" aria-hidden="true">&rarr;</span></button><span>We reply to every organisation personally.</span></div>
+          </form>
+        </div>
+
+        <aside class="side">
+          <div>
+            <h3>What we ask, and why</h3>
+            <ul>
+              <li><b>Resources, reach and speed</b>So we only ask you for what you can send, where you can send it.</li>
+              <li><b>Registration</b>Optional now. We check it before any activation, so communities can trust every partner.</li>
+              <li><b>Activation contact</b>Disasters start at night and on holidays. One named person avoids a phone tree.</li>
+            </ul>
+          </div>
+          <div><p>Your details stay with Second Responder and are never sold or used for ads. <a href="/privacy">Privacy notice</a></p></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="p-faq">
+      <span class="label">Questions</span>
+      <h2 id="p-faq">Before you sign up.</h2>
+      <div class="faq">
+        <details><summary>Is this a commitment?</summary><p>No. A pledge says what you could release. Nothing moves until your activation contact confirms it for a specific disaster.</p></details>
+        <details><summary>Does it count towards CSR?</summary><p>Disaster management, including relief, rehabilitation and reconstruction, is listed under Schedule VII of the Companies Act. Talk to your CSR team about how your contribution is booked. We provide records of what was delivered and confirmed.</p></details>
+        <details><summary>We&rsquo;re a small or unregistered group. Can we join?</summary><p>Yes. Choose &ldquo;Volunteer collective&rdquo; or &ldquo;Community, RWA or faith group&rdquo;. Local groups are often first to reach people; we&rsquo;ll vet you through references instead.</p></details>
+        <details><summary>We work with the government already. Does this replace that?</summary><p>No. Second Responder complements official relief: we share curated information with district administrations and SDMAs, and coordinate with their efforts rather than run parallel ones.</p></details>
+        <details><summary>We&rsquo;re outside India.</summary><p>Sign up now. Canada and the United States are next, and partners abroad can help Indian responses with funding, air cargo, data and remote volunteers.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="slim">
+  <div class="wrap">
+    <div class="legal"><span>&copy; 2026 Second Responder</span><span>If a life is in danger right now, <b>call 112</b> in India, or your local emergency number</span></div>
+  </div>
+</footer>
+<script src="/assets/site.js" defer></script>
+<script src="/assets/join.js" defer></script>
+</body>
+</html>

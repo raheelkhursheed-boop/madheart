@@ -1,0 +1,69 @@
+/* Volunteer and partner onboarding pages: what the role involves, what happens next, the form, and a short FAQ. */
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;padding:0;list-style:none}
+.facts li{font:500 12.5px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);background:#fff;border:1px solid var(--rule);border-radius:999px;padding:9px 14px}
+.hero-ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+
+.block{margin-top:clamp(56px,6vw,88px)}
+.block > h2{font-size:clamp(28px,3vw,40px);margin:14px 0 0;max-width:24ch}
+.block > .intro{margin-top:12px;color:var(--ink-2);max-width:62ch;font-size:clamp(17px,1.3vw,19px)}
+.block .cols{margin-top:28px}
+@media (min-width:1001px){.cols.three{grid-template-columns:repeat(3,1fr)}}
+
+/* After you sign up: a numbered timeline */
+.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:0;counter-reset:st;border:1px solid var(--rule);border-radius:var(--radius);background:#fff;overflow:hidden}
+.steps li{counter-increment:st;padding:24px 22px 26px;border-left:1px solid var(--rule);min-width:0}
+.steps li:first-child{border-left:0}
+.steps li::before{content:counter(st,decimal-leading-zero);display:block;font:500 12.5px/1 var(--mono);color:var(--accent);margin-bottom:14px}
+.steps b{display:block;font-size:17px;letter-spacing:-.01em;margin-bottom:6px}
+.steps span{display:block;color:var(--ink-2);font-size:15px;line-height:1.5}
+.steps .when{margin-top:12px;font:400 12.5px/1.4 var(--mono);color:var(--ink-3)}
+@media (max-width:1000px){.steps{grid-template-columns:1fr}.steps li{border-left:0;border-top:1px solid var(--rule)}.steps li:first-child{border-top:0}}
+
+/* The form */
+.formwrap{display:grid;grid-template-columns:8fr 4fr;gap:clamp(24px,4vw,48px);margin-top:28px;align-items:start}
+form.onboard{display:grid;gap:0;background:#fff;border:1px solid var(--rule);border-radius:var(--radius);padding:0;overflow:hidden}
+.part{padding:clamp(22px,3vw,36px);border-top:1px solid var(--rule)}
+.part:first-of-type{border-top:0}
+.part > h3{display:flex;align-items:baseline;gap:12px;font-size:clamp(21px,1.8vw,24px);margin-bottom:6px}
+.part > h3 .n{font:500 12.5px/1 var(--mono);color:var(--accent)}
+.part > .why{color:var(--ink-3);font-size:15px;max-width:62ch;margin-bottom:22px}
+.group{margin-top:14px}
+.group:first-of-type{margin-top:0}
+.group > .gl{display:block;font:500 12px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);margin:6px 0 10px}
+.fields .hint{display:block;margin-top:6px;font-weight:400;font-size:13.5px;color:var(--ink-3)}
+.fields details.more{grid-column:1/-1;border:1px dashed var(--rule-strong);border-radius:10px;padding:14px 16px}
+.fields details.more summary{cursor:pointer;font-weight:650;font-size:15px;color:var(--accent)}
+.fields details.more[open] summary{margin-bottom:16px}
+.fields details.more .fields{margin-top:4px}
+.submit{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:clamp(22px,3vw,36px);border-top:1px solid var(--rule);background:var(--paper)}
+.submit span{font-size:14.5px;color:var(--ink-3)}
+
+.side{position:sticky;top:92px;display:grid;gap:16px}
+.side > div{background:#fff;border:1px solid var(--rule);border-radius:var(--radius);padding:22px 24px}
+.side h3{font-size:18px;margin-bottom:12px}
+.side ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.side li{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+.side li b{display:block;color:var(--ink);font-weight:650}
+.side p{font-size:14.5px;color:var(--ink-3)}
+.side a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#error{margin-bottom:16px}
+@media (max-width:960px){.formwrap{grid-template-columns:1fr}.side{position:static}}
+
+/* FAQ */
+.faq{margin-top:24px;display:grid;gap:10px;max-width:860px}
+.faq details{background:#fff;border:1px solid var(--rule);border-radius:12px;padding:16px 20px}
+.faq summary{cursor:pointer;font-weight:650;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:500 20px/1 var(--mono);color:var(--accent)}
+.faq details[open] summary::after{content:"\2212"}
+.faq details p{margin-top:10px;color:var(--ink-2);font-size:16px;line-height:1.6;max-width:70ch}
+
+/* Join chooser */
+.choose{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:36px}
+.choose a{display:block;background:#fff;border:1px solid var(--rule);border-radius:var(--radius);padding:clamp(24px,3vw,36px);transition:border-color .2s,box-shadow .2s}
+.choose a:hover{border-color:var(--accent);box-shadow:0 6px 24px rgba(10,27,51,.08)}
+.choose h2{font-size:clamp(26px,2.6vw,34px);margin:14px 0 10px}
+.choose p{color:var(--ink-2)}
+.choose ul{margin:16px 0 22px;padding-left:20px;color:var(--ink-2);font-size:15.5px}
+.choose .go{font-weight:650;color:var(--accent)}
+@media (max-width:860px){.choose{grid-template-columns:1fr}}

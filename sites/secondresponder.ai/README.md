@@ -8,13 +8,16 @@ This folder is the whole public site and its onboarding backend.
 | Path | What it does |
 | --- | --- |
 | `index.html` | The site |
-| `join.html` | Onboarding for volunteers and partner organisations |
+| `join.html` | Chooser between the volunteer and partner pages (old `/join?for=` links redirect) |
+| `volunteer.html`, `partner.html`, `assets/onboard.css` | Onboarding: what each role involves, what happens next, the sign-up form and a FAQ. India first |
 | `thanks.html`, `me.html` | Confirmation, and a private page where anyone can see or delete their own record |
 | `privacy.html` | Privacy notice |
 | `protocols.json` | Draft response protocols per disaster type, as open data |
 | `functions/api/join.js` | Validates and stores sign-ups |
 | `functions/api/me.js` | View or delete your own record with your private link |
+| `functions/_options.js` | The allow-lists. `node tools/check-forms.mjs` checks the forms match them |
 | `db/schema.sql` | Database structure |
+| `db/migrations/` | Changes to apply to databases created before a schema change |
 | `wrangler.toml` | Hosting bindings (Cloudflare Pages + D1) |
 
 ## How it is built

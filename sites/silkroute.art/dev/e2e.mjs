@@ -160,6 +160,52 @@ async function main() {
   form.set("website", "www.test-artist.example.com");
   r = await anon("/api/submit", { method: "POST", form });
   check("artist can submit a work", r.status === 200 && r.data.ok, r);
+  check("the artist is emailed a receipt with their private link", await emailsTo(artistEmail, `https://silkroute.art${r.data.status_url}`));
+  check("the receipt explains the sale price and the artist's 70%", await emailsTo(artistEmail, "you receive 70% of it"));
+  check("the curator is told about the new work", await emailsTo("curator@test.local", "New work from Test Artist"));
+
+  console.log("Artists in places our payment provider can't serve");
+  for (const [country, city, label] of [["Iran", "Tabriz", "Iran"], ["Canada", "Tabriz, Iran", "a city typed with Iran"], ["", "Tehran", "Tehran with no country"],
+    ["Ukraine", "Mariupol", "Mariupol, Ukraine"], ["IR", "", "the code IR"], ["Syrian Arab Republic", "", "Syria's formal name"]]) {
+    const f = new FormData();
+    for (const [k, v] of form.entries()) f.append(k, v);
+    f.set("email", `blocked-${label.length}-${run}@test.local`); f.set("country", country); f.set("city", city);
+    r = await anon("/api/submit", { method: "POST", form: f });
+    check(`an artist giving ${label} is refused with the reason`, r.status === 403 && /payment provider/i.test(r.data.error || ""), r);
+  }
+  {
+    const f = new FormData();
+    for (const [k, v] of form.entries()) f.append(k, v);
+    f.set("email", `nocountry-${run}@test.local`); f.set("country", "  ");
+    r = await anon("/api/submit", { method: "POST", form: f });
+    check("a new artist must give a country", r.status === 400 && /country/i.test(r.data.error), r);
+    for (const [country, city] of [["United States", "Damascus, Maryland"], ["USA", "Havana, Florida"], ["Ukraine", "Kyiv"]]) {
+      f.set("email", `fine-${country.length}-${run}@test.local`); f.set("country", country); f.set("city", city); f.set("works[0][title]", `Fine ${city}`);
+      r = await anon("/api/submit", { method: "POST", form: f });
+      check(`an artist in ${city}, ${country} is welcome`, r.status === 200 && r.data.ok, r);
+    }
+    const kyivEmail = `fine-${"Ukraine".length}-${run}@test.local`;
+    const kw = ((await admin("/admin/api/works")).data.works || []).find((w) => w.title === "Fine Kyiv");
+    r = await admin(`/admin/api/works/${kw?.id}`, { method: "POST", body: { action: "request_changes", note_to_artist: "Could you send a photo in daylight?" } });
+    check("asking for changes works", r.status === 200 && r.data.work.status === "changes_requested" && r.data.emailing === true, r.data);
+    check("the artist is emailed the curator's note and how to revise", await emailsTo(kyivEmail, "Could you send a photo in daylight?") && await emailsTo(kyivEmail, "Revise this work"));
+    r = await admin(`/admin/api/works/${kw?.id}`, { method: "POST", body: { action: "decline", notify: false } });
+    check("declining with 'Email the artist' unticked sends nothing", r.status === 200 && !r.data.emailing && !(await emailsTo(kyivEmail, 'About "Fine Kyiv"')), r.data);
+    r = await admin(`/admin/api/works/${kw?.id}`, { method: "POST", body: { action: "reopen" } });
+    r = await admin(`/admin/api/works/${kw?.id}`, { method: "POST", body: { action: "decline", note_to_artist: "Not this one." } });
+    check("declining emails the artist kindly, with the note", await emailsTo(kyivEmail, "it is not one we will show this time") && await emailsTo(kyivEmail, "Not this one."));
+    r = await admin(`/admin/api/works/${kw?.id}`, { method: "POST", body: { action: "reopen" } });
+    const kyivArtist = ((await admin("/admin/api/artists")).data.artists || []).find((a) => a.email === kyivEmail);
+    r = await admin(`/admin/api/artists/${kyivArtist?.id}`, { method: "POST", body: { country: "Iran", city: "Tabriz" } });
+    check("the Artists desk flags an artist whose place is restricted", r.status === 200 && r.data.artist.restricted === true, r.data);
+    r = await admin(`/admin/api/artists/${kyivArtist?.id}`, { method: "POST", body: { profile: "publish" } });
+    check("their page can't be published", r.status === 409 && /payment provider/i.test(r.data.error), r);
+    r = await admin(`/admin/api/works/${kw?.id}`, { method: "POST", body: { action: "approve", price_usd: 500, ship_india_usd: 0, ship_intl_usd: 50 } });
+    check("their work can't be accepted", r.status === 409 && /Decline this work/i.test(r.data.error), r);
+    r = await admin(`/admin/api/works/${kw?.id}`);
+    check("the works desk shows the warning too", r.data.artist?.restricted === true, r.data.artist);
+    await admin(`/admin/api/artists/${kyivArtist?.id}`, { method: "POST", body: { country: "Ukraine", city: "Kyiv" } });
+  }
 
   r = await admin("/admin/api/works");
   const list = r.data.works || r.data.items || [];
@@ -172,8 +218,11 @@ async function main() {
       method: "POST", body: { action: "approve", price_usd: 2000, ship_india_usd: 40, ship_intl_usd: 120 },
     });
     check("approve with price and shipping", r.status === 200 && r.data.work.status === "approved", r.data);
+    check("the artist is emailed the sale price and their 70% ($1,400 of $2,000)", await emailsTo(artistEmail, "You receive: $1,400 (70% of the sale price)"));
+    check("and the shipping custodians pay", await emailsTo(artistEmail, "$40 within India and $120 elsewhere"));
     r = await admin(`/admin/api/works/${work.id}`, { method: "POST", body: { action: "publish" } });
     check("publish", r.status === 200 && r.data.work.status === "published", r.data);
+    check("the artist is told the work is on the gallery", await emailsTo(artistEmail, `"Dal at dawn" is now on show`));
   }
 
   console.log("Custodian sign-up and approval");
@@ -405,7 +454,7 @@ async function main() {
 
   console.log("Holds run out after 30 minutes");
   const form2 = new FormData();
-  form2.set("name", "Test Artist"); form2.set("email", artistEmail); form2.set("bio", "Paints."); form2.set("consent", "yes");
+  form2.set("name", "Test Artist"); form2.set("email", artistEmail); form2.set("country", "India"); form2.set("bio", "Paints."); form2.set("consent", "yes");
   form2.set("work_count", "1");
   form2.set("works[0][title]", "Chinar in snow"); form2.set("works[0][price]", "900"); form2.set("works[0][human_made]", "yes");
   form2.append("works[0][photos]", new Blob([PNG], { type: "image/png" }), "chinar.png");

@@ -259,6 +259,34 @@ async function main() {
   let res0 = await send();
   check("artist form: a broken website stops sending with a clear message", /website address/i.test(res0), res0);
 
+  // Places our payment provider can't serve are named at once, before any photo is uploaded.
+  await fillArtist();
+  await page.fill("[name=country]", "Iran"); await page.locator("[name=bio]").focus();
+  await page.waitForFunction(() => !document.querySelector("#place-err").hidden, null, { timeout: 3000 }).catch(() => {});
+  check("typing Iran as the country shows the reason at once", /payment provider/i.test(await textOf(page, "#place-err")) && await visible(page, "#place-err"), await textOf(page, "#place-err"));
+  await page.fill("[name=country]", "Canada"); await page.fill("[name=city]", "Tabriz, Iran"); await page.locator("[name=bio]").focus();
+  await sleep(200);
+  check("'Tabriz, Iran' in the city box is caught too", await visible(page, "#place-err"));
+  await page.fill("[name=city]", "Toronto"); await page.locator("[name=bio]").focus();
+  await sleep(200);
+  check("the reason goes away for Toronto, Canada", !(await visible(page, "#place-err")));
+  await page.fill("[name=country]", "Iran"); await page.fill("[name=city]", "");
+  await fillWork(work);
+  res0 = await send();
+  check("sending with Iran as the country is refused with the reason", /payment provider/i.test(res0), res0);
+  await page.fill("[name=country]", "");
+  res0 = await send();
+  check("sending with no country asks for it", /country/i.test(res0), res0);
+
+  // The artist sees what a sale price means for them.
+  await page.fill("[data-f=price]", "$2,400"); await page.locator("[data-f=medium]").focus();
+  check("price box explains the sale price and the 70%", /What a custodian pays, before shipping\. You receive 70% of it\./.test(await textOf(page, ".price-note")));
+  check("'$2,400' shows 'You receive about $1,680'", (await textOf(page, ".share")) === "You receive about $1,680" && await visible(page, ".share"), await textOf(page, ".share"));
+  await page.fill("[data-f=price]", "2.4k");
+  check("'2.4k' shows the same", (await textOf(page, ".share")) === "You receive about $1,680");
+  await page.fill("[data-f=price]", "₹2,00,000");
+  check("a price in rupees shows no 70% figure", !(await visible(page, ".share")));
+
   await fillArtist();
   await fillWork({ ...work, price: "₹2,00,000" });
   await page.setInputFiles("input[type=file]", [{ name: "IMG_0001.JPG", mimeType: "image/jpeg", buffer: bigJpeg }]);
@@ -309,6 +337,7 @@ async function main() {
   await page.click(`.card:has-text("Chinar ${run}")`);
   await page.waitForSelector("#price_usd", { timeout: 10000 }).catch(() => {});
   check("curator sees the artist's price prefilled", (await page.inputValue("#price_usd").catch(() => "")) === "2400");
+  check("'Email the artist' is ticked by default", await page.isChecked("#notify").catch(() => false));
   await page.fill("#price_usd", "2,500 USD");
   await page.fill("#ship_india_usd", "0");
   await page.fill("#ship_intl_usd", "$150");
@@ -331,6 +360,64 @@ async function main() {
   const art = ((await admin("/admin/api/artists")).data.artists || []).find((a) => a.email === artistEmail.toLowerCase());
   const pub = art && (await admin(`/admin/api/artists/${art.id}`, { statement: "Leaves fall; the river keeps them.", website: "adil-test.example.com", profile: "publish" })).data;
   check("curator publishes the artist page with a bare-domain website", pub?.artist?.website === "https://adil-test.example.com", pub);
+
+  console.log("\nArtists desk");
+  await page.goto(BASE + "/admin/artists");
+  await page.waitForSelector(`.card:has-text("Adil Test")`, { timeout: 10000 }).catch(() => {});
+  check("the artist is listed with their page live", /Page live/.test(await textOf(page, `.card:has-text("Adil Test")`)));
+  await page.fill("#q", "srinag");
+  check("search finds them by city", await page.locator(".card").count() >= 1 && await visible(page, `.card:has-text("Adil Test")`));
+  await page.fill("#q", "nobody-by-this-name");
+  check("a search with no match says so", /No artist matches/.test(await textOf(page, "#list")));
+  await page.fill("#q", "");
+  await page.click(`.card:has-text("Adil Test")`);
+  await page.waitForSelector("#f-statement", { timeout: 10000 }).catch(() => {});
+  check("their statement is loaded for editing", (await page.inputValue("#f-statement")) === "Leaves fall; the river keeps them.");
+  check("the readiness list shows what's missing (no portrait yet)", await page.locator(".ready li:not(.done)").count() === 1 && /portrait/i.test(await textOf(page, ".ready li:not(.done)")));
+  check("their work on the gallery is listed, linking to the works desk", await page.locator(`.wl a[href^="/admin/#work="]`).count() >= 1);
+  await page.setInputFiles("#pic-file", [{ name: "IMG_4012.JPG", mimeType: "image/jpeg", buffer: bigJpeg }]);
+  await page.waitForSelector("img.pic", { timeout: 15000 }).catch(() => {});
+  check("a 4000×3000 phone portrait uploads and shows", await visible(page, "img.pic"));
+  const picOk = await page.locator("img.pic").evaluate((i) => i.complete && i.naturalWidth > 0 && Math.max(i.naturalWidth, i.naturalHeight) <= 1600).catch(() => false);
+  check("the portrait was shrunk to 1600px before upload", picOk);
+  await page.fill("#f-website", "WWW.Adil-Test.example.com/");
+  await page.fill("#f-instagram", "instagram.com/Adil.Test?igsh=xyz");
+  await page.fill("#f-bio", "Born in Srinagar, 1988.\nTrained at the Institute of Music and Fine Arts.");
+  await page.fill("#f-statement", "Leaves fall; the river keeps them.\n\nI paint what stays.");
+  await page.click("#save");
+  await sleep(1200);
+  let ad = (await admin(`/admin/api/artists/${art?.id}`)).data.artist || {};
+  check("saved: messy website and Instagram tidied, line breaks kept", ad.website === "https://www.adil-test.example.com" && ad.instagram === "@adil.test" && ad.statement.includes("\n\nI paint what stays."), ad);
+  await page.fill("#f-slug", "Adil Test!");
+  await page.click("#save");
+  await sleep(1200);
+  check("a page address with spaces is refused with a clear message", /lower-case letters/.test(await textOf(page, "#toast")), await textOf(page, "#toast"));
+  await page.fill("#f-slug", ad.slug);
+  await page.fill("#f-country", "Iran");
+  await page.click("#save");
+  await sleep(1200);
+  check("changing the country to Iran warns", await page.locator(".notice.bad.warn").count() === 1, await textOf(page, "#detail"));
+  check("and hides the live page, saying why", /now hidden/.test(await textOf(page, "#toast")) && (await admin(`/admin/api/artists/${art?.id}`)).data.artist?.profile_status === "hidden", await textOf(page, "#toast"));
+  check("and Publish can't be pressed", await page.locator("#publish").isDisabled().catch(() => false));
+  await page.fill("#f-country", "India");
+  await page.click("#save");
+  await sleep(1200);
+  check("setting it back clears the warning", await page.locator(".notice.bad.warn").count() === 0);
+  await page.click("#publish");
+  await sleep(1200);
+  check("Save and publish puts the page back live (portrait, biography and statement all there, so no question)", (await admin(`/admin/api/artists/${art?.id}`)).data.artist?.profile_status === "published" && /live/.test(await textOf(page, "#toast")), await textOf(page, "#toast"));
+  await pageHealth(page, "artists desk", errors);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.waitForSelector("#f-name", { timeout: 10000 }).catch(() => {});
+  check("on a phone the artist opens from the address (#id)", await visible(page, "#f-name"));
+  await pageHealth(page, "artists desk on a phone", errors);
+  await page.click("#back");
+  check("and Back returns to the list", await visible(page, `.card:has-text("Adil Test")`));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE}/admin/#work=${w?.id}`);
+  await page.waitForSelector("#price_usd", { timeout: 10000 }).catch(() => {});
+  check("a work link from the Artists desk opens that work", (await textOf(page, "#detail h2")) === `Chinar ${run}`, await textOf(page, "#detail h2"));
   await page.goto(BASE + "/admin/members.html");
   await page.waitForLoadState("networkidle");
   await pageHealth(page, "members desk", errors);
@@ -425,6 +512,8 @@ async function main() {
   await page.goto(`${BASE}/artist?s=${pub?.artist?.slug}`);
   await page.waitForSelector("#who:not([hidden])", { timeout: 10000 }).catch(() => {});
   check("artist page links Instagram from a full URL", await page.locator('a[href="https://instagram.com/adil.test"]').count() === 1);
+  check("artist page shows the portrait uploaded on the Artists desk", await page.locator("#pic").evaluate((i) => !i.hidden && i.complete && i.naturalWidth > 0).catch(() => false));
+  check("artist page keeps the statement's paragraph break", (await textOf(page, "#statement")).includes("\n\nI paint what stays."));
   check("artist page shows the sold work as found its custodian", (await textOf(page, "#grid")).includes("Found its custodian"));
   await pageHealth(page, "artist page", errors);
 

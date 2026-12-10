@@ -105,3 +105,19 @@ export function refusal(r) {
   if (r.why === "postcode-needed") return "Please add the postcode, which we need for every address in Ukraine.";
   return `We're sorry, we can't sell or ship to this address. Under our payment provider's terms, SilkRoute can't accept orders from ${RESTRICTED_PLACES}.`;
 }
+
+// Artists: SilkRoute can't show or sell work from artists based in these places either.
+// artist: { country, city } as the artist typed them. → true when the artist can't be onboarded.
+// (Ukraine and Russia without a postcode are fine here: an artist's profile has no postcode.)
+// Cities only in restricted countries, for an artist who names the city and not the country.
+const ARTIST_CITIES = ["tehran", "tabriz", "isfahan", "esfahan", "shiraz", "mashhad", "qom", "karaj", "تهران", "تبریز",
+  "pyongyang", "aleppo", "homs", "latakia", "damascus syria", "havana cuba"];
+export function restrictedArtist(artist) {
+  if (!artist) return false;
+  const r = restrictedAddress({ country: artist.country, city: artist.city, postcode: "-" });
+  if (r && r.why !== "postcode-needed") return true;
+  // "Tabriz, Iran" typed in the city box, or a city that is only in a restricted country.
+  if (RESTRICTED_COUNTRIES.includes(countryCode(artist.city))) return true;
+  return ARTIST_CITIES.some((c) => hasWord(artist.city, norm(c)) || hasWord(artist.country, norm(c)));
+}
+export const ARTIST_REFUSAL = `We're sorry. Under our payment provider's terms, SilkRoute can't show or sell work by artists based in ${RESTRICTED_PLACES}.`;

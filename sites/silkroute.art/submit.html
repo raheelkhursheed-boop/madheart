@@ -21,7 +21,7 @@
 <main class="page">
   <p class="kicker" id="kicker">Submit your work</p>
   <h1 id="title">Show us the <em>work</em></h1>
-  <p class="lede" id="lede">Send the works you would like SilkRoute to show, with photos, a few words about each, and your price in US dollars. Every submission is read by our curator.</p>
+  <p class="lede" id="lede">Send the works you would like SilkRoute to show, with photos, a few words about each, and a sale price in US dollars. Every submission is read by our curator.</p>
 
   <form id="f" novalidate>
     <input type="hidden" name="token" id="token">
@@ -36,7 +36,8 @@
         <label>Name <input name="name" autocomplete="name" required></label>
         <label>Email <input name="email" type="email" autocomplete="email" required></label>
         <label>City <input name="city" autocomplete="address-level2"></label>
-        <label>Country <input name="country" autocomplete="country-name"></label>
+        <label>Country <input name="country" autocomplete="country-name" required></label>
+        <p class="full notice bad" id="place-err" role="alert" hidden></p>
         <label>Website <span class="opt">optional</span><input name="website" type="text" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" data-link="website" placeholder="www.yoursite.com"></label>
         <label>Instagram <span class="opt">optional</span><input name="instagram" autocapitalize="off" autocorrect="off" spellcheck="false" data-link="instagram" placeholder="@yourname"></label>
         <label class="full">Your practice <textarea name="bio" required placeholder="Where you work, what you make and why. A short paragraph is plenty."></textarea></label>
@@ -57,7 +58,7 @@
     <section class="sect" id="agree">
       <h2>Before you send</h2>
       <div class="fields">
-        <label class="check full"><input type="checkbox" name="consent" value="yes" required><span>I agree that SilkRoute may review these works and contact me about them, and I have read the <a href="/ai-policy.html" target="_blank" rel="noopener">AI policy</a>: SilkRoute shows only work made by human artists.</span></label>
+        <label class="check full"><input type="checkbox" name="consent" value="yes" required><span>I agree that SilkRoute may review these works and contact me about them, and I have read the <a href="/ai-policy.html" target="_blank" rel="noopener">AI policy</a>: SilkRoute shows only work made by human artists. I am not based in Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk or Luhansk regions of Ukraine, where our payment provider's terms don't let us work.</span></label>
       </div>
     </section>
 
@@ -100,7 +101,7 @@
       <div class="fl">Framed?
         <div class="radios"><label><input type="radio" data-f="framed" value="yes"> Yes</label><label><input type="radio" data-f="framed" value="no" checked> No</label></div>
       </div>
-      <label>Your price, US dollars <span class="money"><input data-f="price" inputmode="numeric" placeholder="2,400" required></span><small class="local" data-prefix="That's about " hidden></small></label>
+      <label>Sale price, US dollars <span class="money"><input data-f="price" inputmode="numeric" placeholder="2,400" required></span><small class="local" data-prefix="That's about " hidden></small><small class="local share" hidden></small><small class="local price-note">What a custodian pays, before shipping. You receive 70% of it.</small></label>
       <label class="full">About this work <textarea data-f="description" placeholder="What it is, how it was made, what it holds for you."></textarea></label>
       <div class="full fl">Photos <span class="opt" style="letter-spacing:.04em;text-transform:none;font-weight:400">up to 6 · the first is the cover</span>
         <label class="drop"><input type="file" accept="image/*" multiple><b>Add photos</b><span>Drop them here or choose from your device. Up to 6 per work.</span></label>
@@ -189,6 +190,9 @@
       const k = /k$/i.test(s); if (k) s = s.slice(0, -1);
       const n = /^\d+(\.\d+)?$/.test(s) ? Number(s) * (k ? 1000 : 1) : 0;
       if (n > 0) approx.dataset.usd = String(Math.round(n)); else { delete approx.dataset.usd; delete approx.dataset.painted; approx.hidden = true; }
+      const share = $(".share", el), ok = n > 0 && !/[₹€£]|\brs\b|inr|lakh|crore/i.test(price.value);
+      share.hidden = !ok;
+      share.textContent = ok ? "You receive about $" + Math.round(n * 0.7).toLocaleString("en-US") : "";
     });
     // "$2,400" or "2.4k" becomes "2,400" when they move on (the box already shows the $ sign).
     price.addEventListener("blur", () => {
@@ -218,6 +222,16 @@
 
   $("#add").onclick = () => { const b = addWork(); $("[data-f=title]", b.el).focus(); };
 
+  // Artists based in places our payment provider can't serve are told at once, not after uploading photos.
+  let restricted = null;
+  import("/restricted.js").then((m) => { restricted = m; checkPlace(); }).catch(() => {});
+  const placeRefused = () => restricted && restricted.restrictedArtist({ country: form.elements.country.value, city: form.elements.city.value }) ? restricted.ARTIST_REFUSAL : "";
+  function checkPlace() {
+    const msg = placeRefused(), box = $("#place-err");
+    box.textContent = msg; box.hidden = !msg;
+  }
+  for (const n of ["country", "city"]) form.elements[n].addEventListener("change", checkPlace);
+
   form.onsubmit = (e) => {
     e.preventDefault();
     showErr("");
@@ -228,7 +242,8 @@
       if (!el.closest("[hidden]") || el.type === "hidden") fd.append(el.name, el.value);
     }
     if (!token) {
-      for (const n of ["name", "email", "bio"]) if (!form.elements[n].value.trim()) return showErr("Please fill in your name, email and a few words about your practice.");
+      for (const n of ["name", "email", "country", "bio"]) if (!form.elements[n].value.trim()) return showErr("Please fill in your name, email, country and a few words about your practice.");
+      if (placeRefused()) return showErr(placeRefused());
       if (!form.elements.consent.checked) return showErr("Please tick the box before you send.");
     }
     for (const el of form.querySelectorAll("input[data-link]")) {

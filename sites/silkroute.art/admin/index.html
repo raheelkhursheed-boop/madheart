@@ -64,7 +64,7 @@ details.edit summary{cursor:pointer;font:600 11.5px var(--sans);letter-spacing:.
 <body>
 <header class="bar"><div class="in">
   <a class="brand" href="/"><img src="/markhor.svg" alt=""><span>silkroute<i>.art</i></span></a>
-  <nav class="who"><a href="/admin/" style="color:var(--saffron-lt)">Works</a><a href="/admin/members">Custodians</a></nav>
+  <nav class="who"><a href="/admin/" style="color:var(--saffron-lt)">Works</a><a href="/admin/artists">Artists</a><a href="/admin/members">Custodians</a></nav>
 </div></header>
 
 <main class="desk">
@@ -89,6 +89,8 @@ details.edit summary{cursor:pointer;font:600 11.5px var(--sans);letter-spacing:.
   ];
   const LABEL = { submitted: "To review", changes_requested: "Changes asked", approved: "Accepted, not yet on show", published: "On the gallery", declined: "Declined", held: "Held at checkout", sold: "Sold", shipped: "Shipped", delivered: "Delivered" };
   let tab = (location.hash.match(/tab=(\w*)/) || [])[1] ?? "submitted";
+  const linked = (location.hash.match(/work=([\w-]+)/) || [])[1]; // /admin/#work=wk_… opens that work (from the Artists page)
+  if (linked && !/tab=/.test(location.hash)) tab = "";
   let current = null;
 
   const toast = (m) => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 2600); };
@@ -153,8 +155,8 @@ details.edit summary{cursor:pointer;font:600 11.5px var(--sans);letter-spacing:.
           <p class="bio">${esc(w.description || "No description.")}</p>
         </div>
         <div class="panel"><h4>The artist</h4>
-          <dl class="kv"><dt>Name</dt><dd>${esc(a.name)}</dd><dt>Email</dt><dd><a href="mailto:${esc(a.email)}">${esc(a.email)}</a></dd>
-          <dt>From</dt><dd>${esc([a.city, a.country].filter(Boolean).join(", ") || "—")}</dd>
+          <dl class="kv"><dt>Name</dt><dd><a href="/admin/artists#${esc(a.id)}">${esc(a.name)}</a></dd><dt>Email</dt><dd><a href="mailto:${esc(a.email)}">${esc(a.email)}</a></dd>
+          <dt>From</dt><dd>${esc([a.city, a.country].filter(Boolean).join(", ") || "—")}${a.restricted ? `<br><strong style="color:var(--bad)">Based in a place our payment provider can't serve. Decline, don't accept.</strong>` : ""}</dd>
           ${a.website ? `<dt>Website</dt><dd><a href="${esc(/^https?:/i.test(a.website) ? a.website : "https://" + a.website)}" target="_blank" rel="noopener noreferrer">${esc(a.website)}</a></dd>` : ""}
           ${a.instagram ? `<dt>Instagram</dt><dd><a href="https://instagram.com/${esc(a.instagram.replace(/^@/, ""))}" target="_blank" rel="noopener noreferrer">${esc(a.instagram)}</a></dd>` : ""}
           ${others.length ? `<dt>Other works</dt><dd>${others.map((o) => `<a href="#" data-open="${esc(o.id)}">${esc(o.title)}</a> <span class="muted">(${esc(LABEL[o.status] || o.status)})</span>`).join("<br>")}</dd>` : ""}</dl>
@@ -182,6 +184,7 @@ details.edit summary{cursor:pointer;font:600 11.5px var(--sans);letter-spacing:.
             <label class="full">Description <textarea id="description">${v(w.description)}</textarea></label>
           </div>
         </details>
+        <label class="check" style="margin-top:18px"><input type="checkbox" id="notify" checked><span>Email the artist about this decision. Accepting tells them the sale price and their 70%; asking for changes and declining include your note.</span></label>
         <div class="actions" id="acts">${acts.join("")}</div>
         <p class="ask">Accepting needs a gallery price and both shipping prices. Asking for changes needs a note to the artist. Accepted works go on the gallery only when you put them there.</p>
       </div>
@@ -201,16 +204,17 @@ details.edit summary{cursor:pointer;font:600 11.5px var(--sans);letter-spacing:.
     const body = { action };
     for (const k of ["price_usd", "ship_india_usd", "ship_intl_usd", "note_to_artist", "admin_note", "title", "year", "medium", "height_cm", "width_cm", "depth_cm", "description"]) body[k] = val(k);
     body.framed = $("#framed").value === "1";
+    body.notify = $("#notify").checked;
     if (action === "decline" && !confirm("Decline this work? The artist will see “Not selected this time”.")) return;
     try {
       current = await api("/admin/api/works/" + encodeURIComponent(current.work.id), body);
       draw();
-      toast({ save: "Saved", approve: "Accepted", publish: "On the gallery", unpublish: "Taken off the gallery", request_changes: "Sent back to the artist", decline: "Declined", reopen: "Reopened" }[action] || "Done");
+      toast(({ save: "Saved", approve: "Accepted", publish: "On the gallery", unpublish: "Taken off the gallery", request_changes: "Sent back to the artist", decline: "Declined", reopen: "Reopened" }[action] || "Done") + (current.emailing ? ". The artist is emailed." : ""));
       loadList();
     } catch (e) { toast(e.message); }
   }
 
-  loadList().catch((e) => ($("#list").innerHTML = `<div class="empty">${esc(e.message)}</div>`));
+  loadList().then(() => linked && open(linked)).catch((e) => ($("#list").innerHTML = `<div class="empty">${esc(e.message)}</div>`));
 })();
 </script>
 </body>

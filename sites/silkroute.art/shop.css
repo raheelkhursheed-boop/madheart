@@ -120,6 +120,8 @@ input::placeholder,textarea::placeholder{color:#A9A296}
 .bar .who a{text-decoration:none}
 .bar .who a:hover{color:var(--saffron-lt)}
 .bar .who + .where{display:none}
+/* Three or more links (the admin desk) fit a phone: tighter spacing, and the wordmark gives way. */
+@media (max-width:560px){.bar .who{gap:14px;letter-spacing:.12em}.bar .in:has(.who a:nth-child(3)) .brand span{display:none}}
 
 /* Gallery grid and work cards (gallery, artist and account pages) */
 .works{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:clamp(28px,3vw,44px);margin-top:clamp(28px,4vw,44px)}

@@ -1,5 +1,8 @@
-// One work, for the curator. GET returns it; POST { action, ...fields } changes it.
+// One work, for the curator. GET returns it; POST { action, notify?, ...fields } changes it.
+// approve, request_changes, publish and decline email the artist unless notify is false.
 import { json, fail, now, text, int, logEvent, usdAmount, centimetres, yearMade } from "../../../_lib/util.js";
+import { decisionEmail } from "../../../_lib/artist-mail.js";
+import { restrictedArtist, ARTIST_REFUSAL } from "../../../_lib/restricted.js";
 
 // Which actions are allowed from which status, and where they lead.
 const MOVES = {
@@ -20,6 +23,7 @@ async function load(db, id) {
   const photos = (await db.prepare("SELECT id, content_type, bytes, position FROM photos WHERE work_id = ? ORDER BY position").bind(id).all()).results;
   const events = (await db.prepare("SELECT action, detail, actor, at FROM events WHERE work_id = ? ORDER BY id DESC LIMIT 50").bind(id).all()).results;
   const others = (await db.prepare("SELECT id, title, status FROM works WHERE artist_id = ? AND id != ? ORDER BY created_at DESC").bind(work.artist_id, id).all()).results;
+  artist.restricted = restrictedArtist(artist);
   return { work, artist, photos, events, others };
 }
 
@@ -28,7 +32,7 @@ export async function onRequestGet({ params, env }) {
   return data ? json(data) : fail("Not found", 404);
 }
 
-export async function onRequestPost({ params, request, env, data: ctx }) {
+export async function onRequestPost({ params, request, env, data: ctx, waitUntil }) {
   const id = String(params.id);
   const db = env.DB;
   const work = await db.prepare("SELECT * FROM works WHERE id = ?").bind(id).first();
@@ -77,6 +81,10 @@ export async function onRequestPost({ params, request, env, data: ctx }) {
       if (f.ship_india_usd == null || f.ship_intl_usd == null) return fail("Set both shipping prices first (0 is fine).");
     }
     if (action === "request_changes" && !f.note_to_artist) return fail("Write a note to the artist saying what to change.");
+    if (action === "approve" || action === "publish") {
+      const who = await db.prepare("SELECT country, city FROM artists WHERE id = ?").bind(work.artist_id).first();
+      if (restrictedArtist(who)) return fail(ARTIST_REFUSAL.replace("We're sorry. ", "") + " Decline this work instead.", 409);
+    }
     status = move.to;
   }
 
@@ -91,5 +99,13 @@ export async function onRequestPost({ params, request, env, data: ctx }) {
          status, at, status, at, id).run();
   await logEvent(db, id, action, action === "save" ? null : { from: work.status, to: status }, ctx.user?.email);
 
-  return json(await load(db, id));
+  const out = await load(db, id);
+  if (action !== "save" && body.notify !== false) {
+    const artist = await db.prepare("SELECT name, email, token FROM artists WHERE id = ?").bind(work.artist_id).first();
+    waitUntil(decisionEmail(env, db, { action, work: out.work, artist })
+      .then((sent) => sent && logEvent(db, id, "emailed_artist", { subject: sent.subject }, ctx.user?.email))
+      .catch((e) => console.error("Decision email failed", e)));
+    out.emailing = ["approve", "request_changes", "publish", "decline"].includes(action);
+  }
+  return json(out);
 }

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Artists · Curation desk · silkroute.art</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#12100D">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shop.css">
+<style>
+body{font-size:16px}
+.desk{max-width:1400px;margin:0 auto;padding:28px var(--gutter) 80px}
+.desk h1{font-size:clamp(34px,3.6vw,48px);font-weight:300;letter-spacing:-.03em}
+.desk h1 em{font-style:italic;color:var(--saffron)}
+.intro{max-width:70ch;color:var(--ink-2);margin-top:10px}
+.find{margin-top:22px;max-width:400px}
+.find input{width:100%}
+.grid{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:32px;margin-top:18px;align-items:start}
+.list{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.card{display:grid;grid-template-columns:56px 1fr;gap:14px;padding:12px;background:var(--paper);border:0;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
+.card:hover{background:#fff}
+.card[aria-current=true]{background:#fff;box-shadow:inset 3px 0 0 var(--saffron)}
+.card img,.card .ph{width:56px;height:70px;object-fit:cover;background:var(--paper-2);display:block}
+.card h3{font-size:19px;margin:2px 0 2px;line-height:1.2}
+.card p{font-size:13.5px;color:var(--ink-2);line-height:1.4}
+.empty{padding:40px 16px;text-align:center;color:var(--ink-3);background:var(--paper);font-family:var(--serif);font-style:italic;font-size:19px}
+.detail{background:#fff;border:1px solid var(--rule);padding:clamp(18px,2.4vw,32px);min-height:320px}
+.top{display:grid;grid-template-columns:180px 1fr;gap:28px;align-items:start}
+.pic{width:180px;aspect-ratio:4/5;object-fit:cover;background:var(--paper-2);display:block}
+.pic.none{display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-family:var(--serif);font-style:italic;font-size:15px;text-align:center;padding:12px}
+.pic-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.pic-acts label{cursor:pointer}
+.pic-acts input{position:absolute;left:-9999px}
+.detail h2{font-size:clamp(28px,2.8vw,38px);margin:6px 0 4px}
+.ready{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:4px;font-size:14.5px;color:var(--ink-2)}
+.ready li::before{content:"○";display:inline-block;width:20px;color:var(--ink-3)}
+.ready li.done::before{content:"✓";color:var(--ok)}
+.warn{margin-top:16px}
+.form{margin-top:28px;padding:22px;background:var(--paper);border:1px solid var(--rule)}
+.form .fields{grid-template-columns:repeat(3,1fr)}
+.form textarea.tall{min-height:150px}
+.hint{font-size:13px;color:var(--ink-3);letter-spacing:0;text-transform:none;font-weight:400;display:block;margin-top:4px}
+.works{margin-top:30px}
+.works h4,.form h4{font:600 11.5px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--saffron);margin:0 0 12px}
+.wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.wl a{display:block;color:inherit;text-decoration:none}
+.wl img,.wl .ph{width:100%;aspect-ratio:1;object-fit:cover;background:var(--paper-2);display:block}
+.wl b{display:block;font-family:var(--serif);font-weight:400;font-size:17px;margin-top:8px;line-height:1.2}
+.wl small{display:block;font-size:13px;color:var(--ink-3);margin-top:3px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--night);color:var(--ivory);padding:12px 18px;font-size:14px;z-index:9;max-width:calc(100vw - 32px)}
+.back{display:none}
+@media (max-width:980px){
+  .grid{grid-template-columns:1fr}
+  .grid.open .list{display:none}
+  .grid:not(.open) .detail{display:none}
+  .back{display:inline-block;margin-bottom:14px}
+  .form .fields{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .top{grid-template-columns:1fr}
+  .pic{width:150px}
+}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in">
+  <a class="brand" href="/"><img src="/markhor.svg" alt=""><span>silkroute<i>.art</i></span></a>
+  <nav class="who"><a href="/admin/">Works</a><a href="/admin/artists" style="color:var(--saffron-lt)">Artists</a><a href="/admin/members">Custodians</a></nav>
+</div></header>
+
+<main class="desk">
+  <h1>The <em>artists</em></h1>
+  <p class="intro">Everyone who has sent work through the submission form. Each artist's page stays hidden until you publish it; approved custodians see it at the private stage, and everyone from the preview stage on.</p>
+  <div class="find"><input type="search" id="q" placeholder="Find an artist by name, place or email" aria-label="Find an artist"></div>
+  <div class="grid" id="grid">
+    <div class="list" id="list"><div class="empty">Loading…</div></div>
+    <section class="detail" id="detail"><p class="muted" style="font-family:var(--serif);font-style:italic;font-size:20px">Choose an artist.</p></section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (n) => (n == null || n === "" ? "—" : "$" + Number(n).toLocaleString("en-US"));
+  const LABEL = { submitted: "To review", changes_requested: "Changes asked", approved: "Accepted, not yet on show", published: "On the gallery", declined: "Declined", held: "Held at checkout", sold: "Sold", shipped: "Shipped", delivered: "Delivered" };
+  const ON_GALLERY = ["published", "held", "sold", "shipped", "delivered"];
+  let all = [], current = null, busy = false;
+
+  const toast = (m) => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 3200); };
+  async function api(path, opts = {}) {
+    const r = await fetch(path, opts);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "Request failed (" + r.status + ")");
+    return d;
+  }
+  const post = (path, body) => api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  async function loadList() {
+    all = (await api("/admin/api/artists")).artists;
+    drawList();
+  }
+  function drawList() {
+    const q = $("#q").value.trim().toLowerCase();
+    const shown = all.filter((a) => !q || [a.name, a.city, a.country, a.email].some((x) => String(x || "").toLowerCase().includes(q)));
+    $("#list").innerHTML = shown.map((a) => `
+      <button class="card" data-id="${esc(a.id)}" aria-current="${current?.artist.id === a.id}">
+        ${a.portrait_photo_id ? `<img loading="lazy" src="/admin/api/photos/${esc(a.portrait_photo_id)}" alt="">` : '<span class="ph"></span>'}
+        <span><span class="chip ${a.profile_status === "published" ? "published" : ""}">${a.profile_status === "published" ? "Page live" : "Page hidden"}</span>
+        <h3>${esc(a.name)}</h3>
+        <p>${esc([a.city, a.country].filter(Boolean).join(", ") || "—")}${a.restricted ? ' · <strong style="color:var(--bad)">restricted place</strong>' : ""}</p>
+        <p>${a.works} ${a.works === 1 ? "work" : "works"} · ${a.on_gallery} on the gallery</p></span>
+      </button>`).join("") || `<div class="empty">${all.length ? "No artist matches." : "No artists yet. They appear here when they send work through silkroute.art/submit."}</div>`;
+    $("#list").querySelectorAll(".card").forEach((c) => (c.onclick = () => open(c.dataset.id)));
+  }
+  $("#q").oninput = drawList;
+
+  async function open(id) {
+    try { current = await api("/admin/api/artists/" + encodeURIComponent(id)); }
+    catch (e) { return toast(e.message); }
+    if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+    $("#grid").classList.add("open");
+    draw();
+    document.querySelectorAll(".card").forEach((c) => c.setAttribute("aria-current", c.dataset.id === id));
+    if (innerWidth < 980) scrollTo({ top: 0 });
+  }
+
+  function draw() {
+    const { artist: a, works } = current;
+    const v = (x) => (x == null ? "" : esc(x));
+    const live = a.profile_status === "published";
+    const onGallery = works.filter((w) => ON_GALLERY.includes(w.status)).length;
+    const steps = [
+      [Boolean(a.portrait_photo_id), "A portrait"],
+      [Boolean(a.bio), "A biography"],
+      [Boolean(a.statement), "An artist statement"],
+      [onGallery > 0, "At least one work on the gallery"],
+      [live, "Page published"],
+    ];
+    $("#detail").innerHTML = `
+      <button class="link back" id="back">← All artists</button>
+      <div class="top">
+        <div>
+          ${a.portrait_admin ? `<img class="pic" src="${esc(a.portrait_admin)}" alt="Portrait of ${esc(a.name)}">` : '<div class="pic none">No portrait yet</div>'}
+          <div class="pic-acts">
+            <label class="btn sm"><input type="file" id="pic-file" accept="image/*">${a.portrait_admin ? "Replace" : "Add portrait"}</label>
+            ${a.portrait_admin ? '<button class="btn sm quiet" id="pic-rm">Remove</button>' : ""}
+          </div>
+        </div>
+        <div>
+          <span class="chip ${live ? "published" : ""}">${live ? "Page live" : "Page hidden"}</span>
+          <h2>${esc(a.name)}</h2>
+          <p class="muted">${esc([a.city, a.country].filter(Boolean).join(", ") || "—")} · <a href="mailto:${esc(a.email)}">${esc(a.email)}</a></p>
+          ${live && a.slug ? `<p style="margin-top:8px"><a class="link" href="/artist?s=${encodeURIComponent(a.slug)}" target="_blank" rel="noopener">View the page ↗</a></p>` : ""}
+          ${a.restricted ? `<p class="notice bad warn">This artist gives a place our payment provider can't serve (Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk or Luhansk regions). Their page can't be published and their works can't be accepted. Decline their works.</p>` : ""}
+          <ul class="ready">${steps.map(([ok, t]) => `<li class="${ok ? "done" : ""}">${t}</li>`).join("")}</ul>
+        </div>
+      </div>
+      <div class="form">
+        <h4>Their page</h4>
+        <div class="fields">
+          <label>Name <input id="f-name" value="${v(a.name)}"></label>
+          <label>City <input id="f-city" value="${v(a.city)}"></label>
+          <label>Country <input id="f-country" value="${v(a.country)}"></label>
+          <label>Website <span class="opt">optional</span><input id="f-website" value="${v(a.website)}" autocapitalize="off" spellcheck="false" placeholder="www.theirsite.com"></label>
+          <label>Instagram <span class="opt">optional</span><input id="f-instagram" value="${v(a.instagram)}" autocapitalize="off" spellcheck="false" placeholder="@theirname"></label>
+          <label>Page address <span class="opt">optional</span><input id="f-slug" value="${v(a.slug)}" autocapitalize="off" spellcheck="false" placeholder="made from the name"><span class="hint">silkroute.art/artist?s=<b id="slug-show">${esc(a.slug || "…")}</b></span></label>
+          <label class="full">Biography <span class="hint">Where they were born, trained, live and show. Written in the third person; shown under the statement.</span><textarea id="f-bio" class="tall">${v(a.bio)}</textarea></label>
+          <label class="full">Artist statement <span class="hint">In their own words, about the work. Shown large, in italics, at the top of their page.</span><textarea id="f-statement" class="tall">${v(a.statement)}</textarea></label>
+        </div>
+        <div class="actions">
+          <button class="btn sm" id="save">Save</button>
+          ${live ? '<button class="btn sm quiet" id="hide">Hide the page</button>' : `<button class="btn sm fill" id="publish"${a.restricted ? " disabled" : ""}>Save and publish the page</button>`}
+        </div>
+        <p class="ask small" style="margin-top:10px">Saving changes the page at once if it is live. Website and Instagram take any common form (www.site.com, instagram.com/name, @name).</p>
+      </div>
+      <div class="works">
+        <h4>Their works</h4>
+        <div class="wl">${works.map((w) => `<a href="/admin/#work=${encodeURIComponent(w.id)}">
+          ${w.cover_id ? `<img loading="lazy" src="/admin/api/photos/${esc(w.cover_id)}" alt="">` : '<span class="ph"></span>'}
+          <b>${esc(w.title)}</b><small><span class="chip ${esc(w.status)}">${esc(LABEL[w.status] || w.status)}</span></small>
+          <small>${w.price_usd ? "Gallery " + money(w.price_usd) : "Asks " + money(w.asking_price_usd)}</small></a>`).join("") || '<p class="muted">No works yet.</p>'}</div>
+      </div>`;
+
+    $("#back").onclick = () => { $("#grid").classList.remove("open"); history.replaceState(null, "", location.pathname); };
+    $("#f-slug").oninput = () => ($("#slug-show").textContent = $("#f-slug").value.trim().toLowerCase() || "made from the name");
+    $("#save").onclick = () => save();
+    if ($("#publish")) $("#publish").onclick = () => save("publish");
+    if ($("#hide")) $("#hide").onclick = () => confirm("Hide this artist's page? Their works stay on the gallery.") && save("hide");
+    $("#pic-file").onchange = (e) => e.target.files[0] && upload(e.target.files[0]);
+    if ($("#pic-rm")) $("#pic-rm").onclick = () => confirm("Remove this portrait?") && removePic();
+  }
+
+  async function save(profile) {
+    if (busy) return;
+    const body = {};
+    for (const k of ["name", "city", "country", "website", "instagram", "slug", "bio", "statement"]) body[k] = $("#f-" + k).value;
+    if (profile) body.profile = profile;
+    if (profile === "publish") {
+      const missing = [!current.artist.portrait_photo_id && "a portrait", !body.bio.trim() && "a biography", !body.statement.trim() && "a statement"].filter(Boolean);
+      if (missing.length && !confirm(`The page has no ${missing.join(" or ")} yet. Publish it anyway?`)) return;
+    }
+    busy = true;
+    try {
+      current = await post("/admin/api/artists/" + encodeURIComponent(current.artist.id), body);
+      draw();
+      toast(current.hidden_for_place ? "Saved. The page is now hidden: this place is one our payment provider can't serve."
+        : profile === "publish" ? "The page is live" : profile === "hide" ? "The page is hidden" : "Saved");
+      loadList();
+    } catch (e) { toast(e.message); }
+    finally { busy = false; }
+  }
+
+  // Portraits are shrunk in the browser (long edge 1600px, JPEG), so a phone photo uploads quickly.
+  async function shrink(file) {
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      if (scale === 1 && file.size < 3e6 && /^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
+      if (blob) return new File([blob], "portrait.jpg", { type: "image/jpeg" });
+    } catch { /* this browser can't open it */ }
+    return null;
+  }
+  async function upload(file) {
+    if (busy) return;
+    busy = true;
+    toast("Uploading the portrait…");
+    try {
+      const f = await shrink(file);
+      if (!f) throw new Error(`We couldn't open "${file.name}". Please use a JPEG, PNG or WebP photo.`);
+      const fd = new FormData(); fd.append("photo", f);
+      await api(`/admin/api/artists/${encodeURIComponent(current.artist.id)}/portrait`, { method: "POST", body: fd });
+      busy = false;
+      await open(current.artist.id);
+      toast("Portrait saved");
+      loadList();
+    } catch (e) { toast(e.message); }
+    finally { busy = false; }
+  }
+  async function removePic() {
+    try {
+      await api(`/admin/api/artists/${encodeURIComponent(current.artist.id)}/portrait`, { method: "DELETE" });
+      await open(current.artist.id);
+      toast("Portrait removed");
+      loadList();
+    } catch (e) { toast(e.message); }
+  }
+
+  loadList()
+    .then(() => { const id = location.hash.slice(1); if (id) open(id); })
+    .catch((e) => ($("#list").innerHTML = `<div class="empty">${esc(e.message)}</div>`));
+})();
+</script>
+</body>
+</html>

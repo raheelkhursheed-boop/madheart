@@ -3,6 +3,8 @@
 // works or to revise a work the curator sent back.
 import { now, newId, newToken, json, fail, text, int, EMAIL, logEvent, webUrl, instagramHandle, usdAmount, centimetres, yearMade } from "../_lib/util.js";
 import { putPhoto, PHOTO_TYPES, MAX_PHOTO_BYTES, MAX_PHOTOS_PER_WORK } from "../_lib/photos.js";
+import { submissionEmails } from "../_lib/artist-mail.js";
+import { restrictedArtist, ARTIST_REFUSAL } from "../_lib/restricted.js";
 
 const MAX_WORKS = 5;
 const EDITABLE = ["submitted", "changes_requested"];
@@ -59,7 +61,7 @@ const photoInsert = (db, p, at) =>
   db.prepare("INSERT INTO photos (id, work_id, content_type, bytes, position, created_at) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(p.id, p.work_id, p.content_type, p.bytes, p.position, at);
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.DB || !(env.PHOTOS || env.PHOTOS_R2)) return fail("Submissions are temporarily unavailable. Please try again shortly.", 503);
   let data;
   try { data = await request.formData(); } catch { return fail("We couldn't read that submission. Please try again."); }
@@ -97,9 +99,14 @@ export async function onRequestPost({ request, env }) {
   if (ig.error) return fail(ig.error);
   profile.instagram = ig.handle ? "@" + ig.handle : null;
 
+  // Under our payment provider's terms, SilkRoute can't show or sell work from artists based in
+  // restricted places (restricted.js). Checked on every profile the artist sends, new or updated.
+  if (restrictedArtist(profile) || (artist && restrictedArtist(artist))) return fail(ARTIST_REFUSAL, 403);
+
   if (!artist) {
     if (!profile.name) return fail("Please add your name.");
     if (!profile.email || !EMAIL.test(profile.email)) return fail("Please add a valid email address.");
+    if (!profile.country) return fail("Please add the country you live and work in.");
     if (!profile.bio) return fail("Please tell us a little about your practice.");
     if (data.get("consent") !== "yes") return fail("Please agree to the submission terms.");
   }
@@ -129,6 +136,7 @@ export async function onRequestPost({ request, env }) {
     await db.batch(stmts);
     // Removed photos stay in storage for the record; the database no longer points to them.
     await logEvent(db, workId, "resubmitted", { photos_added: added.length, photos_removed: drop.length }, artist.email);
+    waitUntil(submissionEmails(env, { artist, titles: [w.title], kind: "revised" }));
     return json({ ok: true, revised: true, status_url: `/submission?t=${artist.token}` });
   }
 
@@ -186,6 +194,9 @@ export async function onRequestPost({ request, env }) {
   }
   await db.batch(stmts);
   for (const id of ids) await logEvent(db, id, "submitted", null, profile.email || artist.email);
+  // The receipt goes to the address on file, so it may carry the private link even when this
+  // submission was merged into an earlier one (whoever sent it never sees the link).
+  waitUntil(submissionEmails(env, { artist, titles: works.map((w) => w.title), kind: token || merged ? "more" : "new" }));
 
   if (merged) return json({ ok: true, merged: true, works: ids.length });
   return json({ ok: true, works: ids.length, status_url: `/submission?t=${artist.token}` });

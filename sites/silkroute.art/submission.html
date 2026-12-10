@@ -62,7 +62,7 @@
         <span class="chip ${esc(w.status)}">${esc(w.status_label)}</span>
         <h3>${esc(w.title)}</h3>
         <p class="meta">${[w.year, w.medium, size(w)].filter(Boolean).map(esc).join(" · ")}</p>
-        <p class="meta">Your price ${money(w.asking_price_usd)}${w.price_usd && ["published","held","sold","shipped","delivered","approved"].includes(w.status) ? " · Gallery price " + money(w.price_usd) : ""}</p>
+        <p class="meta">Your sale price ${money(w.asking_price_usd)}${w.price_usd && ["published","held","sold","shipped","delivered","approved"].includes(w.status) ? " · Gallery price " + money(w.price_usd) : ""}</p>
         ${w.note_to_artist ? `<p class="note"><strong>From the curator:</strong> ${esc(w.note_to_artist)}</p>` : ""}
         ${w.editable ? `<div class="actions"><a class="btn sm ${w.status === "changes_requested" ? "fill" : "quiet"}" href="/submit?t=${encodeURIComponent(t)}&work=${encodeURIComponent(w.id)}">${w.status === "changes_requested" ? "Revise this work" : "Edit"}</a></div>` : ""}
       </div>
